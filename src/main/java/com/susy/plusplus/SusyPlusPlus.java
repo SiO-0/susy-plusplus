@@ -74,6 +74,10 @@ public class SusyPlusPlus {
         // 客户端与服务端都要注册同一个频道。
         SuNetwork.init();
 
+        // 打包板条箱手持工具（右键空气开 UI / 自动拾取）：
+        // 注册 GT UI 工厂（两端）与 Forge 事件（服务端逻辑为主）。
+        com.susy.plusplus.crate.TapedCrateEventHandler.init();
+
         // ModularUI 的工厂必须在两端都注册：服务端打开界面时只把"工厂名"发给客户端，
         // 客户端要靠这个名字在自己的 GuiManager 里找到同名工厂。
         SuGuiFactories.init();

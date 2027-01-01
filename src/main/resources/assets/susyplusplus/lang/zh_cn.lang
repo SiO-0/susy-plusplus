@@ -396,3 +396,17 @@ susyplusplus.gui.configurator.rename.clear=清空名称
 
 # The One Probe：机器自定义名称
 susyplusplus.top.machine_name=名称：
+
+# 打包（胶带）板条箱手持工具
+susyplusplus.gui.taped_crate.title=打包板条箱设置
+susyplusplus.gui.taped_crate.pickup=拾取到板条箱
+susyplusplus.gui.taped_crate.void=拾取销毁开关
+susyplusplus.gui.taped_crate.pickup.tooltip.enabled=已开启：玩家拾取的物品会自动放入当前手持的打包板条箱。
+susyplusplus.gui.taped_crate.pickup.tooltip.disabled=已关闭：拾取的物品正常进背包。点击切换。
+susyplusplus.gui.taped_crate.void.tooltip.enabled=已开启：打包板条箱已满、无法继续放入的拾取物品将被直接销毁。
+susyplusplus.gui.taped_crate.void.tooltip.disabled=已关闭：不会销毁任何物品。仅在「拾取到板条箱」开启时生效。
+susyplusplus.gui.taped_crate.state.on=已开启
+susyplusplus.gui.taped_crate.state.off=已关闭
+susyplusplus.gui.taped_crate.hint=设置保存在这个打包板条箱自身。
+susyplusplus.tooltip.taped_crate.open=对空气右键可直接打开该板条箱
+susyplusplus.tooltip.taped_crate.config=潜行对空气右键可打开拾取设置

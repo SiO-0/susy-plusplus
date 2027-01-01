@@ -283,3 +283,17 @@ susyplusplus.gui.configurator.rename.clear=Clear name
 
 # The One Probe: machine custom name
 susyplusplus.top.machine_name=Name:
+
+# Taped (packed) crate handheld tools
+susyplusplus.gui.taped_crate.title=Packed Crate Settings
+susyplusplus.gui.taped_crate.pickup=Pickup into Crate
+susyplusplus.gui.taped_crate.void=Void When Full
+susyplusplus.gui.taped_crate.pickup.tooltip.enabled=ON: items you pick up are put straight into this packed crate.
+susyplusplus.gui.taped_crate.pickup.tooltip.disabled=OFF: picked-up items go to your inventory. Click to toggle.
+susyplusplus.gui.taped_crate.void.tooltip.enabled=ON: picked-up items that no longer fit into the crate are destroyed.
+susyplusplus.gui.taped_crate.void.tooltip.disabled=OFF: nothing is destroyed. Only works while 'Pickup into Crate' is ON.
+susyplusplus.gui.taped_crate.state.on=Enabled
+susyplusplus.gui.taped_crate.state.off=Disabled
+susyplusplus.gui.taped_crate.hint=Settings are stored on this packed crate itself.
+susyplusplus.tooltip.taped_crate.open=Right-click air to open this crate
+susyplusplus.tooltip.taped_crate.config=Sneak + right-click air to open its pickup settings

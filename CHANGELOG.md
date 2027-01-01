@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.4] - 2027-01-01
+
+### Fixed
+- **Packed-crate handheld UI localisation & state sync** (all reported in first 1.1.4 playtest):
+  - Crate UI title showed the raw key: GT's `getMetaName()` is an unlocalised key (missing the `.name` suffix `LabelWidget` needs) — the UI now passes `getMetaFullName()` and lets `LabelWidget` localise it client-side.
+  - Toggle button tooltips showed raw keys: `ToggleButtonWidget` appends `.enabled` / `.disabled` to the tooltip key automatically — the language entries now provide both suffixed variants.
+  - The "Enabled / Disabled" status text did not update when clicking the toggles: the server writes the flag into the held stack's NBT, but while our UI container is open the held item's slot is not part of any container sync (`markAsDirty()` only refreshes the UI container). The server now sends `sendContainerToPlayer(inventoryContainer)` after writing, so the client-held stack — and the status labels reading it — refresh immediately.
+- **Industrial Renewal storage fix did not fully work for towers of 3+ layers** (1.1.2 regression). The old implementation pre-migrated the surplus with `MultiStackHandler#insertItem` into the upper unit, but `insertItem` is limited by that unit's own `maxStack = 4096` — surplus can reach 4096 × (layers−1), so everything beyond the first 4096 was dropped by the fallback. The fix now caps the vanilla drop at one unit's capacity (unchanged) and transfers the whole leftover into the new chain bottom with a direct `addToCount` after relinking the chain — it always fits, for any number of layers.
+
+### Added
+- **Handheld tools for GTCEu's tape-packed crates** (`enableTapedCrateTools`, default `true`; docs: [docs/taped_crate_tools.md](docs/taped_crate_tools.md)):
+  - **Right-click AIR with a packed crate in hand → opens the crate UI**, laid out exactly like opening the placed crate (`MetaTileEntityCrate#createUI`, decompiled from the runtime 2.8.10 jar); slots bind to the item's own `Inventory` NBT and write through immediately. Sneak + right-click a **block** still places the crate normally (the interception only lives on the `RightClickItem` air path).
+  - **Sneak + right-click AIR → pickup settings UI** with two toggles (both default OFF, stored per-crate in the item NBT): **Pickup into Crate** — picked-up items go straight into the held packed crate (main hand first, then off hand); **Void Pickup** — items that no longer fit are destroyed. Pickup logic follows Dank Storage's `EntityItemPickupEvent` approach: whole-stack insert via `ItemHandlerHelper.insertItemStacked` (stack into existing piles first, then empty slots), cancel the event when fully consumed, partial leftovers stay in the entity unless voiding is on, vanilla pickup sound on any insertion, paused while any GUI is open, and packed crates can never be picked up into another packed crate (no recursive NBT).
+  - Implementation: two custom MUI1 `UIFactory`s registered into `GregTechAPI.UI_FACTORY_REGISTRY` (ids 3/4; GT owns 0-2) with a `PlayerInventoryHolder`-equivalent holder class, because GT's `PlayerInventoryHolder` is package-private and its item-UI path requires the item to implement `ItemUIFactory` (GT's crate item is a `MachineItemBlock`). The client's `CPacketPlayerTryUseItem` is sent *before* the `RightClickItem` event fires (verified in the patched Minecraft sources), so the handler only cancels the event server-side and opens the UI there — no custom packets needed.
+  - [`MetaTileEntityCrateMixin`](src/main/java/com/susy/plusplus/mixin/MetaTileEntityCrateMixin.java) persists the two toggles across "place → re-tape → break" cycles (GT 2.8.10's `initFromItemStackData` strips the `Taped` flag and the item tag on placement, so the toggles round-trip through the crate TE's NBT; `writeItemStackData` only writes them while taped so untaped crates stay stackable) and appends two hint tooltips to packed crate items.
+
+
 ## [1.1.3] - 2027-01-01
 
 ### Fixed

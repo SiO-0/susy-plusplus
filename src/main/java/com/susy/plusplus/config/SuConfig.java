@@ -84,6 +84,24 @@ public class SuConfig {
         public static boolean batteryCaseNesting = false;
 
         @Config.Comment({
+                        "Handheld tools for GT's TAPE-PACKED crates (susyplusplus 1.1.4):",
+                        "  1) right-click AIR with a packed crate in hand -> opens the crate UI",
+                        "     (same layout as opening the placed crate);",
+                        "  2) sneak + right-click AIR -> settings UI with two toggles:",
+                        "     'Pickup into crate' (auto-collect picked-up items into the held packed",
+                        "     crate) and 'Void pickup' (destroy picked-up items that no longer fit).",
+                        "Both toggles are stored per-crate in the item NBT and default to OFF.",
+                        "GTCEu 打包（胶带）板条箱的手持工具（susyplusplus 1.1.4）：",
+                        "  1) 手持打包板条箱对空气右键 -> 直接打开板条箱 UI（与放置后打开完全一致）；",
+                        "  2) 潜行对空气右键 -> 设置界面，含两个默认关闭的开关：",
+                        "     「拾取到板条箱」（自动把拾取的物品放进手持打包板条箱）与",
+                        "     「拾取销毁开关」（板条箱已满无法放入时直接删除该次拾取的物品）。",
+                        "两个开关都按板条箱存在物品 NBT 里，默认关闭。",
+                        "Default: true"
+        })
+        public static boolean enableTapedCrateTools = true;
+
+        @Config.Comment({
                         "Enable the Reinforced PBF multiblock machine (and its crafting recipe).",
                         "强化土高炉多方块机器（以及其工作台配方）。",
                         "Note: the Reinforced Firebrick block is always available.",

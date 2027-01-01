@@ -2,7 +2,7 @@
 
 面向 **SUSY** 整合包的实用附属模组，基于 Minecraft 1.12.2 Forge 开发。
 
-当前版本：**v1.1.3**（变更记录见 [`CHANGELOG.md`](CHANGELOG.md)）。
+当前版本：**v1.1.4**（变更记录见 [`CHANGELOG.md`](CHANGELOG.md)）。
 
 本工程派生自 [TemplateDevEnv](https://github.com/CleanroomMC/TemplateDevEnv) 模板（模板部分仍为 MIT 许可，见 [`LICENSE-TemplateDevEnv-MIT.txt`](LICENSE-TemplateDevEnv-MIT.txt)），本工程自身采用 **GNU Lesser General Public License v3.0（LGPL-3.0）** 许可，详见 [许可证](#许可证--license)。
 
@@ -30,6 +30,7 @@
 | 无线能量传输塔 | 用铁砧改名的 Susy-Core 无人机作为目标，电池总容量决定上限、最低电池电压决定传输电压，最后 3 秒输出 `电压 × 电池个数 × 64` | `enableWirelessEnergyTower`（开） | [docs/wireless_energy_tower.md](docs/wireless_energy_tower.md) |
 | **蒸汽泵封面** | 机器封面：**1024 L/t** 蒸汽专送（仅 `gregtech:steam` / `susy:dense_steam`），**无电耗、无缓存**，16×16 黄铜泵图标 | `enableSteamPump`（开） | [docs/steam_pump_and_pipes.md](docs/steam_pump_and_pipes.md) |
 | **蒸汽管道** | 2 个压力等级 × 5 种粗细 = **10 种方块**，仅通蒸汽；低压 **64 → 1536 L/t**（**铜橙色**）、高压 **256 → 6144 L/t**（**深钢色**）；同压力才连接，沿用 GT 管道的连接/扳手/封面/碰撞箱与 3×3 九宫格行为；16×16 专用贴图 | 始终注册（无开关） | [docs/steam_pump_and_pipes.md](docs/steam_pump_and_pipes.md) |
+| **打包板条箱手持工具** | GT 胶带打包板条箱：手持对**空气右键**直接开箱 UI（与放置后一致）；潜行右键空气打开拾取设置（「拾取到板条箱」自动收集拾取物、「拾取销毁开关」满箱即销毁，默认关，按箱保存） | `enableTapedCrateTools`（开） | [docs/taped_crate_tools.md](docs/taped_crate_tools.md) |
 | **红石控制阀** | 三种单方块通断阀：流体阀 / 物流阀 / IR 流体阀（无限速主动抽取）；**无红石=开、通电=关**；扳手设输入面、Shift+扳手设输出面；关闭时管道仍保持连接 | `enableRedstoneValves`（开） | [docs/redstone_valves.md](docs/redstone_valves.md) |
 | **配置器** | Shift+V 选模式：改机器输出面 / 复制机器配置 / 机器工具箱 / 流体容量限制 / **重命名机器**（带输入框的 UI，名称显示在机器上方） | `enableConfigurator`（开） | [docs/configurator.md](docs/configurator.md) |
 | **手推车** | Shift+右键搬起机器（零掉落、封面/缓存/朝向全保留），右键放下；多方块不可搬 | `enableTrolley`（开） | [docs/trolley.md](docs/trolley.md) |

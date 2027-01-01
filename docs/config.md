@@ -27,6 +27,7 @@
 | `enableBatteryCase` | boolean | `true` | 电池盒物品，以及其组装机配方 |
 | `batteryCaseSlots` | int | `4` | 电池盒槽位数：2 / 4 / 8 / 16（填其它值会取最接近的一档） |
 | `batteryCaseNesting` | boolean | `false` | 允许把电池盒放进另一个电池盒（套娃）；盒中的电池盒会被当作一块电池参与充放电 |
+| `enableTapedCrateTools` | boolean | `true` | GT 胶带打包板条箱的手持工具：右键空气开箱 UI、潜行右键空气打开拾取设置（拾取到板条箱 / 拾取销毁开关，按箱保存，默认关）；详见 [taped_crate_tools.md](taped_crate_tools.md) |
 | `enableReinforcedPbf` | boolean | `true` | 强化土高炉多方块机器，以及其工作台配方（强化耐火砖方块始终可用） |
 | `reinforcedPbfParallel` | int (1~64) | `4` | 强化土高炉的并行数 |
 | `enableElectricGrinder` | boolean | `true` | **电动碾磨机**（LV 电动矿石粗碎多方块，并行固定 32；见 [`electric_grinder.md`](electric_grinder.md)） |

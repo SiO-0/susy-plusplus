@@ -25,57 +25,58 @@ import java.lang.reflect.Field;
  * 修复 Industrial Renewal（modid {@code industrialrenewal}）「Storage」多方块
  * 在垂直堆叠时被拆掉最下面一层、<b>整叠物品全部掉落</b>的问题。
  *
- * <h2>IR 的存储结构（0.21.8 反编译 + javap 确认）</h2>
+ * <h2>IR 的存储结构（0.21.8 反编译 + javap 核实）</h2>
  *
  * <ul>
- * <li>一个 Storage 单元是 <b>3×3×2</b>（{@code BlockStorage#getMachineBlockPosList}），
- * master 在放置位置上方一格；</li>
- * <li>多个单元可以<b>垂直堆叠</b>，相邻单元的中心相差 3 格（{@code pos.up(3)}），
- * 由 {@code TEMultiTankBase#reachTop / checkSize / passValueDown} 串成一条链；</li>
- * <li><b>整条链共用最底部单元的那一个 {@code MultiStackHandler}</b>，容量 = 4096 × 单元数
- * （{@code TEStorage#setSize} 里 {@code slotLimit = 4096 * i}），
- * 上方单元自己的 {@code inventory} 字段<b>从不存东西</b>。</li>
+ * <li>一个 Storage 单元是 <b>3×3×2</b>，多个单元可以<b>垂直堆叠</b>，
+ * 相邻单元中心相差 3 格（{@code TEMultiTankBase} 里一律 {@code pos.up(3)} /
+ * {@code pos.down(3)}）；</li>
+ * <li><b>整条链共用最底部单元的那一个 {@code MultiStackHandler}</b>
+ * （{@code getCapability} → {@code getBottomTE().inventory}），容量 =
+ * 4096 × 层数（{@code TEStorage#setSize} 里 {@code setSlotLimit(4096 * i)}）；
+ * 上方单元自己的 {@code inventory} 平时<b>是空的</b>；</li>
+ * <li>{@code MultiStackHandler} 是<b>单槽聚合库存</b>：一个 {@code count} 计数 +
+ * 一个模板堆叠（{@code getStackInSlot} 返回模板并把数量改成 {@code count}），
+ * 链内本来就只能存一种物品；</li>
+ * <li>{@code TEStorage#onMasterBreak()} =
+ * <code>super.onMasterBreak(); if (isBottom() &amp;&amp; count &gt; 0) spawnItems(count);</code>
+ * —— 拆掉最下面一层时 {@code isBottom()} 为真，于是<b>整条链的所有物品</b>都被喷出。</li>
  * </ul>
  *
- * <h2>原有 bug</h2>
- *
- * <p>
- * {@code TEStorage#onMasterBreak()} 是
- * <code>super.onMasterBreak(); if (isBottom() && inventory.getCount() > 0) spawnItems(inventory.getCount());</code>。
- * 拆掉最下面一层时 {@code isBottom()} 为真，于是<b>整条链的所有物品</b>都被喷成掉落物 ——
- * 玩家只拆了一层，上面几层的库存也被"倒"了出来。
- * </p>
- *
- * <h2>本补丁怎么修</h2>
+ * <h2>本补丁的修法（1.1.4 重写）</h2>
  *
  * <ol>
- * <li><b>拆之前先"分家"</b>（{@code onMasterBreak} HEAD）：若本单元是链底、
- * 且链的总量超过单层容量，就把 {@code count - 4096} 这部分搬进
- * <b>紧邻的上方单元自己的 inventory</b>（用反射取私有字段，不经过
- * {@code getCapability} —— 因为此时 IR 的 capability 仍指向即将被删掉的旧链底）；</li>
- * <li><b>只掉本层</b>：{@link Redirect} 把 {@code onMasterBreak} 里
- * {@code MultiStackHandler#getCount()} 的读数压到 {@code min(count, 4096)}，
- * 于是 {@code spawnItems(...)} 只喷出这一层的容量；</li>
- * <li><b>拆完之后修链</b>（TAIL）：把上方单元正式设为新的链底
- * （{@code setBottom(true)}、链上每个单元的 {@code bottomTE} 都指向它、按剩余层数
- * {@code setSize(层数)} 重置容量并同步）。不改这一步的话，IR 会把链底留在<b>即将消失的旧方块实体</b>上，
- * 下一次拆上层时 {@code isBottom()} 仍为 false，迁移过去的物品就没机会掉落；</li>
- * <li><b>绝不吞物品</b>：凡是没能迁移走的剩余（上方没有合法单元、容量不足、结构异常），
- * 在尾部统一按 IR 原本的观感掉到世界上。补丁关掉时（{@code enableIndustrialRenewalStorageFix}
- * 为 false）两个注入点都直接返回，行为与未打补丁完全一致。</li>
+ * <li><b>只掉一层</b>：{@link Redirect} 把 {@code onMasterBreak} 里
+ * {@code inventory.getCount()} 的读数压到 {@code min(count, 4096)}，
+ * {@code spawnItems} 内部的 {@code removeFromCount(quantity)} 只扣掉这一层的量；</li>
+ * <li><b>剩余全部转移到新的链底</b>（TAIL）：此时 vanilla 已掉出 ≤4096，
+ * 旧库存剩下的 {@code leftover = count} 必然 ≤ 4096 ×（剩余层数）——
+ * 也就是新链底容量上限之内。找到 {@code pos.up(3)} 的上一单元
+ * （vanilla 的 {@code super.onMasterBreak()} 已把它 {@code setBottom(true)}），
+ * 重新把链上所有单元的 {@code bottomTE} 指向它、按剩余层数 {@code setSize(...)}，
+ * 再对它的 {@code MultiStackHandler} 直接 {@code addToCount(leftover)}
+ * （它在原链里本来就是空的，加上后即成为新的"共享库存"），并 {@code sync()}。
+ * <p>
+ * 1.1.2 / 1.1.3 的旧实现是在拆之前把 surplus {@code insertItem} 进上方单元
+ * —— {@code insertItem} 受该单元自身 {@code maxStack = 4096} 限制，
+ * <b>三层以上的塔必然迁移不完</b>（surplus 最多可达 4096×(层数-1)），
+ * 迁不完的部分被兜底逻辑全部掉落，实际观感就是"修复不生效"；
+ * 改为按容量直接转记计数后，任意层数都能完整转移。
+ * </p></li>
+ * <li><b>绝不吞物品</b>：若上方没有合法单元 / 结构异常，剩余物品按 IR 原本的
+ * 观感掉到世界上。补丁关掉时（{@code enableIndustrialRenewalStorageFix} 为 false）
+ * 所有注入点直接返回，行为与未打补丁完全一致。</li>
  * </ol>
  *
  * <p>
- * ⚠ 目标类/方法/字段名都是 IR 自己的（未混淆，已用 javap 核实：
- * {@code TEStorage#onMasterBreak()}、{@code TEStorage#inventory}、
- * {@code TEMultiTankBase#bottomTE} 等），所以 {@code remap = false}；
- * 方法体里对 Minecraft / Forge 的调用仍由 RFG 的 reobf 正常映射（已反编译成品 jar 验证）。
+ * ⚠ 目标类/方法/字段名都是 IR 自己的（未混淆，javap 核实），所以 {@code remap = false}；
+ * 方法体里对 Minecraft / Forge 的调用由 RFG reobf 正常映射（旧版反编译成品 jar 已验证）。
  * </p>
  */
 @Mixin(value = TEStorage.class, remap = false)
 public abstract class TEStorageMixin {
 
-    /** 单个 3×3×2 单元的容量（{@code TEStorage#capacity}，IR 里是 private 常量）。 */
+    /** 单个 3×3×2 单元的容量（{@code TEStorage#capacity}，IR 里是 private 常量，javap 核实 = 4096）。 */
     private static final int SUSY_UNIT_CAPACITY = 4096;
 
     /** 每个单元在垂直方向上占 3 格。 */
@@ -87,94 +88,6 @@ public abstract class TEStorageMixin {
     /** {@code TEStorage#inventory} 的反射句柄（IR 字段名未混淆，可直接按名查找）。 */
     @Unique
     private static Field susyplusplus$inventoryField;
-
-    /** 本次 {@code onMasterBreak} 里是否成功把物品搬到了上方单元。 */
-    @Unique
-    private boolean susyplusplus$migrated;
-
-    /** 本次搬运的目标（新的链底候选）。 */
-    @Unique
-    private TEStorage susyplusplus$migrationTarget;
-
-    /**
-     * 拆之前"分家"：把超出单层容量的部分搬进上方单元自己的 inventory。
-     *
-     * <p>
-     * 为什么必须在 {@code HEAD} 做：{@code onMasterBreak()} 内部先调
-     * {@code super.onMasterBreak()}，而在那个时刻<b>本单元 3×3×2 的方块还没被清除</b>
-     * （{@code breakMultiBlocks} 先调 {@code onMasterBreak}、再清方块），
-     * {@code passValueDown} 会把下方仍存在的自己继续当成链底；
-     * 等到 {@code TAIL} 再想搬，capability 已经指向这个"准幽灵"TE 了。
-     * </p>
-     */
-    @Inject(method = "onMasterBreak", at = @At("HEAD"))
-    private void susyplusplus$splitTowerInventory(CallbackInfo ci) {
-        this.susyplusplus$migrated = false;
-        this.susyplusplus$migrationTarget = null;
-
-        if (!SuConfig.enableIndustrialRenewalStorageFix) {
-            return;
-        }
-        final TEStorage self = (TEStorage) (Object) this;
-        final World world = self.getWorld();
-        if (world == null || world.isRemote) {
-            return;
-        }
-        final BlockPos pos = self.getPos();
-        final int total = self.getCount();
-        SusyPlusPlus.LOGGER.info("[SusyIR] HEAD @{}: isBottom={}, count={}", pos, self.isBottom(), total);
-
-        // 只有"链底"单元才可能把整链物品倒出来；非链底单元自己那份 inventory 本来就是空的
-        if (!self.isBottom()) {
-            SusyPlusPlus.LOGGER.info("[SusyIR] HEAD @{}: not the bottom unit, skip", pos);
-            return;
-        }
-        final int surplus = total - SUSY_UNIT_CAPACITY;
-        if (surplus <= 0) {
-            SusyPlusPlus.LOGGER.info("[SusyIR] HEAD @{}: count fits in one unit, nothing to split", pos);
-            return;
-        }
-
-        final TEStorage above = susyplusplus$aboveMaster(world, pos);
-        if (above == null) {
-            SusyPlusPlus.LOGGER.warn("[SusyIR] HEAD @{}: no master TE at up(3) -> remaining items will all be dropped",
-                    pos);
-            return;
-        }
-        final MultiStackHandler src = susyplusplus$inventoryOf(self);
-        final MultiStackHandler dst = susyplusplus$inventoryOf(above);
-        if (src == null || dst == null || src == dst) {
-            SusyPlusPlus.LOGGER.warn("[SusyIR] HEAD @{}: inventory lookup failed (src={}, dst={})", pos, src, dst);
-            return;
-        }
-
-        // 上方单元的 slotLimit 此刻还是"整条链"的容量，足够放下 surplus；
-        // 若因状态异常空间不足，只搬能搬的，剩下的交给尾部兜底掉出。
-        final int room = Math.max(0, dst.getSlotLimit(0) - dst.getCount());
-        final int toMove = Math.min(surplus, room);
-        if (toMove <= 0) {
-            SusyPlusPlus.LOGGER.warn("[SusyIR] HEAD @{}: upper unit has no room ({}/{})", pos, dst.getCount(),
-                    dst.getSlotLimit(0));
-            return;
-        }
-        final ItemStack template = src.getStackInSlot(0);
-        if (template.isEmpty()) {
-            return;
-        }
-        final ItemStack candidate = template.copy();
-        candidate.setCount(toMove);
-        // 先插入、成功后再从旧库存扣，避免插入失败时物品凭空消失
-        final ItemStack leftover = dst.insertItem(0, candidate, false);
-        final int moved = toMove - leftover.getCount();
-        SusyPlusPlus.LOGGER.info("[SusyIR] HEAD @{}: surplus={}, room={}, moved={}, leftInOld={}", pos, surplus, room,
-                moved, self.getCount());
-        if (moved <= 0) {
-            return;
-        }
-        src.extractItem(0, moved, false);
-        this.susyplusplus$migrated = true;
-        this.susyplusplus$migrationTarget = above;
-    }
 
     /**
      * 把 {@code spawnItems(...)} 的入参（以及前面的 {@code > 0} 判断）限制在单层容量内。
@@ -202,22 +115,17 @@ public abstract class TEStorageMixin {
     }
 
     /**
-     * 拆之后修链 + 兜底掉落。
+     * 拆之后修链 + 把剩余物品转移到新链底（或兜底掉落）。
      *
      * <p>
-     * 修链的必要性：{@code super.onMasterBreak()} 的 {@code reachTop()/checkSize()} 在方块尚未清除时
-     * 仍会把"自己"算进链里，结果链底又指回本单元（马上被删）。这里把上方单元明确设为链底，
-     * 并把链上所有单元的 {@code bottomTE} 改为它、按剩余层数 {@code setSize(...)} 重置容量，
-     * 这样 {@code getCapability} 与下一次拆除都能落到正确的地方。
+     * 修链的必要性：{@code super.onMasterBreak()} 的 {@code reachTop()/checkSize()/passValueDown()}
+     * 在方块尚未清除时仍会把"自己（即将消失的旧链底）"算进链里，结果链底又指回本单元。
+     * 这里把上方单元明确设为链底，并把链上所有单元的 {@code bottomTE} 改为它、
+     * 按剩余层数 {@code setSize(...)} 重置容量。
      * </p>
      */
     @Inject(method = "onMasterBreak", at = @At("TAIL"))
-    private void susyplusplus$relinkTowerAndDropRest(CallbackInfo ci) {
-        final boolean migrated = this.susyplusplus$migrated;
-        final TEStorage target = this.susyplusplus$migrationTarget;
-        this.susyplusplus$migrated = false;
-        this.susyplusplus$migrationTarget = null;
-
+    private void susyplusplus$transferRestToNewBottom(CallbackInfo ci) {
         if (!SuConfig.enableIndustrialRenewalStorageFix) {
             return;
         }
@@ -226,19 +134,53 @@ public abstract class TEStorageMixin {
         if (world == null || world.isRemote) {
             return;
         }
+        // 非链底单元被拆时 vanilla 不会掉共享库存，此时 count 是它自己的（=0），自然走空
+        final int leftover = self.getCount();
+        final TEStorage newBottom = susyplusplus$findNewBottom(world, self.getPos());
+        SusyPlusPlus.LOGGER.info("[SusyIR] TAIL @{}: leftover={}, newBottom={}", self.getPos(), leftover,
+                newBottom == null ? "null" : newBottom.getPos().toString());
 
-        if (migrated && target != null && !target.isInvalid()) {
-            susyplusplus$relinkChain(world, target);
+        if (newBottom != null) {
+            susyplusplus$relinkChain(world, newBottom);
+            if (leftover > 0) {
+                final MultiStackHandler dst = susyplusplus$inventoryOf(newBottom);
+                if (dst != null) {
+                    // 新链底在原链里本来就是空的；leftover ≤ 4096 × 剩余层数 = 新容量，必然放得下
+                    dst.addToCount(leftover);
+                    final MultiStackHandler src = susyplusplus$inventoryOf(self);
+                    if (src != null && src.getCount() > 0) {
+                        src.setCount(0);
+                    }
+                    newBottom.markDirty();
+                    newBottom.sync();
+                    SusyPlusPlus.LOGGER.info("[SusyIR] transferred {} items to new bottom @{}",
+                            leftover, newBottom.getPos());
+                }
+            }
         }
 
-        final int remaining = self.getCount();
-        SusyPlusPlus.LOGGER.info("[SusyIR] TAIL @{}: migrated={}, target={}, remaining={}", self.getPos(), migrated,
-                target == null ? "null" : target.getPos(), remaining);
-        // 兜底：无论迁移是否成功，只要旧库存里还有东西（容量不足 / 上方缺单元 / 结构异常），
-        // 就按 IR 原本的方式掉到世界上 —— 宁可多掉，也不让物品凭空消失。
-        if (remaining > 0) {
+        // 兜底：没有合法的新链底（或转移失败）时，按 IR 原本的观感把剩余物品掉到世界上 —— 宁可多掉，也不吞物品。
+        final int rest = self.getCount();
+        if (rest > 0) {
+            SusyPlusPlus.LOGGER.warn("[SusyIR] dropping {} items (no valid upper unit / transfer failed)", rest);
             susyplusplus$dropAll(self, world, self.getPos());
         }
+    }
+
+    /**
+     * 取 {@code pos.up(3)} 处、确实为 master 的同一链单元（vanilla 的
+     * {@code super.onMasterBreak()} 已把它标为新的链底）。
+     */
+    private static TEStorage susyplusplus$findNewBottom(World world, BlockPos pos) {
+        final TileEntity above = world.getTileEntity(pos.up(SUSY_UNIT_HEIGHT));
+        if (!(above instanceof TEStorage)) {
+            return null;
+        }
+        final TEStorage aboveStorage = (TEStorage) above;
+        if (aboveStorage.isInvalid() || !aboveStorage.isMaster()) {
+            return null;
+        }
+        return aboveStorage;
     }
 
     /**
@@ -261,22 +203,8 @@ public abstract class TEStorageMixin {
             current = (TEStorage) next;
         }
         newBottom.setBottom(true);
-        // 容量 = 4096 × 剩余层数；已迁移过来的物品不会超过这个值（surplus 的上限就是它）
+        // 容量 = 4096 × 剩余层数
         newBottom.setSize(layers);
-        newBottom.sync();
-    }
-
-    /** 取 {@code pos.up(3)} 处、确实为 master 的同一链单元。 */
-    private static TEStorage susyplusplus$aboveMaster(World world, BlockPos pos) {
-        final TileEntity above = world.getTileEntity(pos.up(SUSY_UNIT_HEIGHT));
-        if (!(above instanceof TEStorage)) {
-            return null;
-        }
-        final TEStorage aboveStorage = (TEStorage) above;
-        if (aboveStorage.isInvalid() || !aboveStorage.isMaster()) {
-            return null;
-        }
-        return aboveStorage;
     }
 
     /**
@@ -285,8 +213,8 @@ public abstract class TEStorageMixin {
      * <p>
      * 不用 {@code getCapability}：IR 的 {@code getCapability} 返回的是
      * <b>链底单元的</b> inventory（{@code getMaster().getBottomTE().inventory}），
-     * 而在拆底部的那一刻，它指向的正是要被删除的旧单元 —— 拿它当目标会把物品写进"准幽灵"TE。
-     * IR 自己的字段名没有混淆（javap 确认），所以按名反射是可靠的；找不到时整条补丁自动降级为原版行为。
+     * 而在拆底部的那一刻，它指向的正是要被删除的旧单元。IR 自己的字段名没有混淆
+     * （javap 确认），按名反射是可靠的；找不到时相关路径自动降级。
      * </p>
      */
     private static MultiStackHandler susyplusplus$inventoryOf(TEStorage storage) {

@@ -9,6 +9,7 @@
   "mixins": [
     "MetaTileEntityWaterproofMixin",
     "MetaTileEntityExtraStateMixin",
+    "MetaTileEntityCrateMixin",
     "SimpleMachineItemCapabilityMixin",
     "xnet.TileEntityControllerMixin",
     "holoinventory.HoloInventoryTileRequestMixin",

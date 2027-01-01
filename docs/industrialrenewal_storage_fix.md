@@ -122,3 +122,26 @@
    - 打开上方那一层，里面应仍有 `总量 - 4096` 个物品；
 4. 再拆掉现在的底层：应再掉 4096（若剩余不足 4096 则掉剩余全部）；
 5. 把 `enableIndustrialRenewalStorageFix` 设为 `false` 重启，重复第 3 步：应恢复"整叠全掉"的原版行为。
+
+
+---
+
+## 1.1.4 重写：转移改为"按容量直接转记计数"
+
+1.1.2 / 1.1.3 的旧实现是在 `onMasterBreak` HEAD 把 surplus `insertItem` 进上方单元，
+但 `MultiStackHandler#insertItem` 受该单元自身 `maxStack = 4096` 限制 ——
+**三层以上的塔 surplus 最多可达 4096×(层数-1)，必然迁移不完**，
+迁不完的部分被兜底逻辑全部掉落，实际观感就是"修复不生效"。
+
+1.1.4 起改为：
+
+1. `@Redirect` 仍然只把 `spawnItems` 的入参压到 `min(count, 4096)`（只掉一层）；
+2. TAIL 时 vanilla 已掉出 ≤4096，旧库存剩下的 `leftover` 必然 ≤ 4096 × 剩余层数，
+   也就是新链底容量上限之内：修链（`bottomTE` 指向 `pos.up(3)` 的新链底、
+   `setSize(剩余层数)`）后，直接对新链底的 `MultiStackHandler` 做
+   `addToCount(leftover)` 并 `sync()` —— 不再受任何 insert 限制，任意层数完整转移；
+3. 上方没有合法单元 / 结构异常时仍走兜底掉落，绝不吞物品；
+4. `MultiStackHandler` 是单槽聚合库存（`count` + 模板堆叠），链内只能存一种物品，
+   "直接加计数"不会混型。
+
+运行日志中 `[SusyIR]` 行（HEAD/TAIL/转移/掉落）可用于现场定位问题。
