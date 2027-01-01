@@ -63,6 +63,7 @@ if (propertyBool('publish_to_curseforge')) {
             mainFile.changelog = parserChangelog()
             mainFile.changelogType = 'markdown'
         }
+        mainFile.addRequirement 'gregtech-ce-unofficial'
         if (propertyBool('use_mixins')) {
             mainFile.addRequirement 'mixin-booter'
         }
