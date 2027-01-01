@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.1.3] - 2027-01-01
+
+### Fixed
+- **Launch crash in the first 1.1.3 build: `NullPointerException at SteamPipeRenderer.<init>` (via `SteamPipeRenderer.<clinit>`).** The renderer's `SIZE_NAMES` array was declared *after* `INSTANCE`, but Java runs static initializers in source order — constructing `INSTANCE` allocates the per-size sprite arrays from `SIZE_NAMES.length`, which was still `null` at that point. `SIZE_NAMES` now precedes `INSTANCE` (with a comment explaining the ordering constraint).
+- **Steam pipe 3×3 grid overlay ("九宫格") displayed as a plain full-block selection box instead of GTCEu's grid.** `BlockSteamPipe` never registered a `wrench` harvest tool/level, so GT's `ToolEventHandlers#shouldRenderGridOverlays` (`pipe.isToolEffective("wrench", state)`) returned false while holding a wrench; meanwhile `hasPipeCollisionChangingItem` had already switched the collision box to the full cube, leaving the vanilla full-cube outline. The constructor now calls `setHarvestLevel(ToolClasses.WRENCH, 1)` like `BlockFluidPipe` (this also restores wrench drops in survival).
+- **Grid / collision mismatch when holding another mod's pipe while sneaking.** `BlockSteamPipe#isHoldingPipe` accepted any `ItemBlockPipe`, so the collision box became the full cube for GT pipes too, but GT only draws the grid when the held item has the same class as the pipe block's item — again producing a full-block outline. It now matches GT's `BlockFluidPipe#isHoldingPipe`: only `ItemBlockSteamPipe` counts (wrenches are handled by GT's `isPipeTool` branch). With both fixed, the 3×3 grid renders correctly in every connection state (wrench, sneaking with a steam pipe, or a cover item).
+
+### Changed
+- **Texture quality pass — every custom item/block texture is now 16×16.**
+  - `configurator.png` and `trolley.png` were 32×32 and are redrawn at 16×16; `battery_case.png` redrawn at 16×16 as well.
+  - New 16×16 `steam_pump.png` (brass pump with gauge) replaces the borrowed GT LV electric-pump icon.
+  - `blocks/reinforcedpbf/reinforced_bricks.png` redrawn as a crisp, tileable firebrick pattern; the unused uppercase duplicate `textures/block/ReinforcedPBF/reinforced_bricks.png` was removed.
+  - **Steam pipes now use dedicated 16×16 sprites** (`textures/blocks/pipe/steam_<low|high>_<tiny|small|normal|large|huge>.png` + `steam_<low|high>_side.png`): copper-orange for low pressure, dark gunmetal for high pressure, with highlights/rivets baked in instead of multiplying GT's light-gray texture by near-black. `SteamPipeRenderer#registerIcons(TextureMap)` handles registration, with a fallback to GT sprites + tint if sprites are unavailable; particle texture now follows the pipe's pressure sprite.
+
+
+## [1.1.2] - 2026-12-12
+
+### Fixed
+- **Industrial Renewal's Storage multiblock dumped the WHOLE stacked tower's inventory when the bottom unit was broken.** A Storage unit is a 3×3×2 multiblock; stacking units vertically is supported and the whole tower shares **one** `MultiStackHandler` that lives in the **bottom** unit's tile entity (capacity `4096 × layers`, see `TEStorage#setSize`). `TEStorage#onMasterBreak()` drops `inventory.getCount()` whenever `isBottom()` is true, so breaking the bottom layer sprayed out every layer's items. New mixin [`industrialrenewal.TEStorageMixin`](src/main/java/com/susy/plusplus/mixin/industrialrenewal/TEStorageMixin.java) fixes it in three steps: (1) at `HEAD`, move `count - 4096` into the **adjacent upper unit's own inventory** (via reflection on the private `TEStorage#inventory` field — `getCapability` still points at the about-to-be-deleted bottom TE at that moment); (2) a `@Redirect` on `MultiStackHandler#getCount()` inside `onMasterBreak` caps the dropped amount at one unit's capacity (4096); (3) at `TAIL`, promote the upper unit to the new chain bottom (`setBottom(true)`, rewrite every `bottomTE`, `setSize(remaining layers)`, `sync`) and drop anything that could not be migrated, so items are never voided. Config: `enableIndustrialRenewalStorageFix` (default `true`); the mixin is skipped entirely when IR is not installed (`SuMixinPlugin` checks `Loader.isModLoaded("industrialrenewal")`). Docs: [docs/industrialrenewal_storage_fix.md](docs/industrialrenewal_storage_fix.md).
+
 ## [1.1.1] - 2026-10-31
 
 ### Added
@@ -14,6 +34,7 @@
 
 ### Removed
 - **Multiblock tanks and tank valves deleted.** Susy-Core 2.0 ships its own multiblock tanks, so this mod no longer registers duplicates: `susyplusplus:clean_stainless_steel_multiblock_tank` (MTE id 32111), `susyplusplus:reinforced_titanium_multiblock_tank` (32113), `susyplusplus:clean_stainless_steel_tank_valve` (32116) and `susyplusplus:reinforced_titanium_tank_valve` (32118) — plus their two classes (`SuMultiblockTank`, `SuTankValve`), four shaped recipes, language keys and the unused `SuStorageTier` tank-capacity field — are gone. **Existing worlds:** controllers / valves of the removed types will be dropped as unknown MTE items; move their fluids out before updating.
+- **The built-in Susy-Core 2.0 Chinese translation supplement was removed**: `SusyLangOverride`, `assets/susyplusplus/lang_override/susy_zh_cn.lang` and the `enableSusyTranslations` config option are gone (no more reflective language-map injection on resource reload).
 
 ### Changed
 - **Multiblock crate capacity ×4**: steel **4,000,000** items, clean stainless steel **64,000,000**, reinforced titanium **128,000,000** (was 1M / 16M / 32M). The `VirtualItemStorage` counter is already a `long`, so no storage-format change is needed.
@@ -21,8 +42,6 @@
 
 ### Added
 - **Configurator mode 5: rename a placed machine.** Rename the Configurator in an anvil, select "Rename machine", then plain right-click any placed GT machine — the name is written to the block entity's `CustomName` (exactly what an anvil-renamed machine gets on placement) and pushed to clients immediately via `notifyBlockUpdate`, so the floating name tag appears at once. Right-clicking with an **unnamed** configurator clears the name. Implemented through `MachineNameHelper` (reflection over `MetaTileEntityHolder#setCustomName`, so no hard AE2 dependency), and `ConfiguratorMode#write` now preserves the anvil `display` tag when switching modes. Docs: [docs/configurator.md](docs/configurator.md).
-- **Chinese translations for Susy-Core 2.0 content that ships untranslated**, now **disabled by default** (`enableSusyTranslations`, default `false`). Minecraft loads every `assets/<modid>/lang/<locale>.lang` unconditionally, so the file was moved out of `lang/` to `assets/susyplusplus/lang_override/susy_zh_cn.lang`; when the option is enabled, `SusyLangOverride` (an `IResourceManagerReloadListener`) reads it and injects the key/value pairs into the client `Language`'s internal map via reflection (field located **by type**, so it works both in dev (`languageList`) and in production (`field_74805_a`)). It only adds keys — Susy-Core's own translations are never replaced — and a reflection failure logs a warning instead of crashing. Docs: [docs/steam_pump_and_pipes.md](docs/steam_pump_and_pipes.md) §1.
-
 - **Configurator mode 5 is now a real UI** ([`ConfiguratorRenameUI`](src/main/java/com/susy/plusplus/gui/ConfiguratorRenameUI.java)): after selecting "Rename machine", right-clicking a machine opens a panel with a **name field** (pre-filled with the current name), **Apply**, **Clear name** (deletes the `CustomName` NBT entry) and **Close**. Writes go through `PacketRenameMachine` (server-authoritative, 8-block reach check) and the server answers with `PacketSyncMachineName`.
 - **TOP shows the machine's custom name**: [`MachineNameInfoProvider`](src/main/java/com/susy/plusplus/integration/top/MachineNameInfoProvider.java) adds a gold `Name: <name>` line for any GT machine that has a `CustomName` (registered from `SuTopIntegration`).
 

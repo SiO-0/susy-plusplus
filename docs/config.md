@@ -36,10 +36,10 @@
 | `enableStorageScanner` | boolean | `true` | 存储检测器机器（MV 扫描周围容器并聚合暴露库存；见 [`storage_scanner.md`](storage_scanner.md)） |
 | `enableRedstoneValves` | boolean | `true` | 红石控制阀门：流体阀 / 物流阀 / IR 流体阀（见 [`redstone_valves.md`](redstone_valves.md)） |
 | `enableSteamPump` | boolean | `true` | **蒸汽泵覆盖板**（1024 L/t、只过蒸汽、不耗电、无缓存；见 [`steam_pump_and_pipes.md`](steam_pump_and_pipes.md)） |
-| `enableSusyTranslations` | boolean | `false` | **Susy-Core 2.0 中文补充翻译**（默认关闭；开启后在资源包重载时注入客户端语言表；见 [`steam_pump_and_pipes.md`](steam_pump_and_pipes.md) §1） |
 | `enableMultiblockStorage` | boolean | `true` | 多方块存储升级：板条箱 / 物品阀门（储罐已移除，改用 Susy-Core 自带的；见 [`multiblock_crate_and_tank_upgrades.md`](multiblock_crate_and_tank_upgrades.md)） |
 | `enableFluidSamplesStorage` | boolean | `true` | 流体样品存储 MV / HV / EV（32 格 × 32,000 / 64,000 / 128,000 L、不耗电；见 [`fluid_samples_storage.md`](fluid_samples_storage.md)） |
 | `enableThirdPartyPatches` | boolean | `true` | 第三方补丁总开关：XNet 硬编码文字本地化 + HoloInventory 显示 GT 机器名（见 [`third_party_patches.md`](third_party_patches.md)；**没装对应 mod 时完全不生效**） |
+| `enableIndustrialRenewalStorageFix` | boolean | `true` | 修复工业复兴 Storage 多方块：拆掉堆叠的最底层时只掉落本层容量（4096），其余转移到新的链底单元；**没装 Industrial Renewal 时完全不生效**（见 [`industrialrenewal_storage_fix.md`](industrialrenewal_storage_fix.md)） |
 | `enableRubberPipeTweaks` | boolean | `false` | 橡胶管道修改（见 §3） |
 | `enablePyrotechRecipeTweaks` | boolean | `true` | 火种科技(Pyrotech) 相关配方（见 §4） |
 

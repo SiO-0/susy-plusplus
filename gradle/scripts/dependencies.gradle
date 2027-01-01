@@ -88,6 +88,14 @@ dependencies {
     //    这里把整合包里的 CTM 放进编译 classpath（仅编译期，不会打进 jar）；
     //    运行期由 run/mods 里的 CTM 提供（整合包已包含 CTM + Chisel）。
     compileOnly fileTree(dir: 'run/mods', include: ['CTM-*.jar'])
+    // 7) Industrial Renewal（modid = industrialrenewal）—— 仅用于编译补丁 mixin。
+    //    TEStorage（3×3×2 的四层存储）与 MultiStackHandler 是 mixin 目标/参数类型，
+    //    引用它们需要编译期类路径；运行期由 run/mods 里的 IR 提供，不会打进 jar。
+    //    文件不存在时 fileTree 为空，构建不会直接失败（但 mixin 会因"required"而报错，
+    //    所以发布前务必确认 run/mods 内有 IR）。
+    //    注意：整合包里的文件名是 `IndustrialRenewal_1.12.2-0.21.8.jar`（下划线），
+    //    所以通配符不能写成 `IndustrialRenewal-*.jar`。
+    compileOnly fileTree(dir: 'run/mods', include: ['IndustrialRenewal*.jar'])
     // ============================================================================
 
     // Example - Dependency descriptor:

@@ -29,6 +29,7 @@ import java.util.Set;
  * <li>{@code com.susy.plusplus.mixin.mcjtylib.*} → 需要 modid {@code xnet}
  * （mcjtylib 是 XNet 的前置库；补丁内容是 {@code xnet.*} 语言键的显示翻译，只有 XNet 用得到）</li>
  * <li>{@code com.susy.plusplus.mixin.holoinventory.*} → 需要 modid {@code holoinventory}</li>
+ * <li>{@code com.susy.plusplus.mixin.industrialrenewal.*} → 需要 modid {@code industrialrenewal}</li>
  * <li>其它（本模组自身的 GT mixin）→ 永远应用</li>
  * </ul>
  */
@@ -55,6 +56,9 @@ public class SuMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.startsWith("com.susy.plusplus.mixin.holoinventory")) {
             return Loader.isModLoaded("holoinventory");
+        }
+        if (mixinClassName.startsWith("com.susy.plusplus.mixin.industrialrenewal")) {
+            return Loader.isModLoaded("industrialrenewal");
         }
         return true;
     }

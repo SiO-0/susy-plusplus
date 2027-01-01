@@ -228,13 +228,13 @@ mte.getRegistry().register(id, mte.metaTileEntityId, mte);
 | 路径 | 状态 |
 | --- | --- |
 | `assets/susyplusplus/textures/blocks/reinforcedpbf/reinforced_bricks.png` | ✅ **实际生效** |
-| `assets/susyplusplus/textures/block/ReinforcedPBF/reinforced_bricks.png` | ⚠️ 旧路径，已失效（可删） |
+| ~~`assets/susyplusplus/textures/block/ReinforcedPBF/reinforced_bricks.png`~~ | 旧路径，已删除（只保留规范路径） |
 
 ### 强化耐火砖方块
 
 | 用途 | 路径 |
 | --- | --- |
-| 纹理 | `assets/susyplusplus/textures/blocks/reinforcedpbf/reinforced_bricks.png` |
+| 纹理（16×16） | `assets/susyplusplus/textures/blocks/reinforcedpbf/reinforced_bricks.png` |
 | blockstate | `assets/susyplusplus/blockstates/reinforced_firebrick.json` |
 | 方块模型 | `assets/susyplusplus/models/block/reinforced_firebrick.json` → `"all": "susyplusplus:blocks/reinforcedpbf/reinforced_bricks"` |
 | 物品模型 | `assets/susyplusplus/models/item/reinforced_firebrick.json` |

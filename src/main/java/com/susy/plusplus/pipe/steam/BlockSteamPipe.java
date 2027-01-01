@@ -2,8 +2,10 @@ package com.susy.plusplus.pipe.steam;
 
 import com.susy.plusplus.Tags;
 import com.susy.plusplus.client.renderer.SteamPipeRenderer;
+import com.susy.plusplus.util.PlayerHeld;
 
 import gregtech.api.GregTechAPI;
+import gregtech.api.items.toolitem.ToolClasses;
 import gregtech.api.pipenet.block.BlockPipe;
 import gregtech.api.pipenet.block.ItemBlockPipe;
 import gregtech.api.pipenet.tile.IPipeTile;
@@ -12,7 +14,6 @@ import gregtech.api.pipenet.tile.TileEntityPipeBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -62,6 +63,12 @@ public class BlockSteamPipe extends BlockPipe<SteamPipeType, SteamPipeProperties
         setRegistryName(new ResourceLocation(Tags.MOD_ID, name));
         setTranslationKey(Tags.MOD_ID + "." + name);
         setCreativeTab(GregTechAPI.TAB_GREGTECH_PIPES);
+        // 与 GT 的 BlockFluidPipe / BlockItemPipe 保持一致：管道用扳手采掘。
+        // 这不只是掉落问题 —— GT 的九宫格叠加层（ToolEventHandlers#shouldRenderGridOverlays）
+        // 判断"手持工具是否对该管道有效"靠的正是 isToolEffective("wrench", state)，
+        // 它读取这里登记的采掘工具/等级；不登记的话手持扳手时只会画普通的整方块选框，
+        // 而不是原版 GT 管道的 3x3 九宫格。
+        setHarvestLevel(ToolClasses.WRENCH, 1);
     }
 
     public SteamPipeType getSteamPipeType() {
@@ -157,13 +164,23 @@ public class BlockSteamPipe extends BlockPipe<SteamPipeType, SteamPipeProperties
     }
 
     /**
-     * 玩家是否手持任意管道物品。
+     * 玩家是否手持<b>本模组的蒸汽管道物品</b>。
      *
      * <p>
      * GT 的 {@code BlockPipe#hasPipeCollisionChangingItem} 用它来决定
-     * 是否把碰撞箱拆成「每面 3×3 的九宫格」（用来点击阻断某一格连接）。
-     * 这里必须与 GT 一样判断<b>任意</b> {@link ItemBlockPipe}，
-     * 而不是"只认本方块自己的物品"——否则手持扳手/其它管道时看不到九宫格。
+     * 是否把碰撞箱拆成「每面 3×3 的九宫格」（用来点击阻断某一格连接）；
+     * 而 GT 的客户端叠加层 {@code ToolEventHandlers#shouldRenderGridOverlays}
+     * 只在「潜行且主手物品的类 == 该管道方块对应物品的类」时才画九宫格。
+     * 两者必须严格对应：{@link ItemBlockPipe} 是所有管道物品的公共父类，
+     * 如果这里写成 {@code instanceof ItemBlockPipe}，手持 GT 流体管道/物品管道潜行时
+     * 碰撞箱会变成整方块，但 GT 的绘制条件又不成立，结果只显示一个普通整方块选框，
+     * 而不是九宫格。这里与 GT 的 {@code BlockFluidPipe#isHoldingPipe} 一样，
+     * 只认本模组自己的管道物品类（10 种规格共用 {@link ItemBlockSteamPipe}）。
+     * </p>
+     *
+     * <p>
+     * 手持扳手时由 GT 的 {@code isPipeTool} 分支命中（前提是方块登记了
+     * {@code wrench} 采掘工具，见构造器），不依赖本方法。
      * </p>
      */
     @Override
@@ -171,13 +188,9 @@ public class BlockSteamPipe extends BlockPipe<SteamPipeType, SteamPipeProperties
         if (player == null) {
             return false;
         }
-        // ⚠ 必须把静态类型写成 EntityLivingBase：
-        // getHeldItemMainhand() 声明在 EntityLivingBase 上，
-        // 若以 EntityPlayer 为接收者，RFG 的 reobf 不会映射该调用，
-        // 运行期会抛 NoSuchMethodError（已实际踩到并修复）。
-        EntityLivingBase living = player;
-        ItemStack stack = living.getHeldItemMainhand();
-        return !stack.isEmpty() && stack.getItem() instanceof ItemBlockPipe;
+        // 统一走 PlayerHeld，避免 RFG reobf 不解析继承链导致 NoSuchMethodError。
+        ItemStack stack = PlayerHeld.main(player);
+        return !stack.isEmpty() && stack.getItem() instanceof ItemBlockSteamPipe;
     }
 
     // ------------------------------------------------------------------

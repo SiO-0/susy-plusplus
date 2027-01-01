@@ -149,19 +149,6 @@ public class SuConfig {
         public static boolean enableSteamPump = true;
 
         @Config.Comment({
-                        "Enable the built-in Chinese translations for Susy-Core 2.0 content that ships untranslated",
-                        "(materials / machines / blocks / metaitems). DEFAULT: false = keep the pack's English text.",
-                        "Implementation: the file is shipped as assets/susyplusplus/lang_override/susy_zh_cn.lang",
-                        "(NOT a real lang file, so Minecraft never loads it) and is injected into the client's",
-                        "language map on resource reload only when this option is true.",
-                        "Takes effect after restarting the game (the config is read at load time).",
-                        "启用本模组内置的 Susy-Core 2.0 中文补充翻译（默认关闭 = 保持英文）。",
-                        "开启后需要重启游戏（资源包重载）才生效。",
-                        "Default: false"
-        })
-        public static boolean enableSusyTranslations = false;
-
-        @Config.Comment({
                         "Enable the redstone-controlled valves added by this mod:",
                         "  - Fluid Valve  (susyplusplus:fluid_valve)     : no buffer, does NOT pull by itself",
                         "  - Logistics Valve (susyplusplus:logistics_valve): no buffer, does NOT pull by itself",
@@ -254,4 +241,19 @@ public class SuConfig {
                         "Default: true"
         })
         public static boolean enableThirdPartyPatches = true;
+
+        @Config.Comment({
+                        "Fix Industrial Renewal's 3x3x2 Storage multiblock (modid 'industrialrenewal').",
+                        "Breaking the BOTTOM unit of a vertically stacked storage tower used to dump the WHOLE",
+                        "tower's inventory as item entities, because the stack shares ONE inventory that lives",
+                        "in the bottom unit. With this on, only the destroyed unit's capacity (4096 items) is",
+                        "dropped and the remaining items are moved into the unit that becomes the new bottom.",
+                        "修复工业复兴(Industrial Renewal)的 3×3×2 Storage 多方块：拆掉垂直堆叠中最下面一层时，",
+                        "原本会把整叠的库存全部喷出（整叠共用最底层单元里的同一份库存）。",
+                        "开启后只掉落被拆那一层的容量（4096 个），其余物品转移到新的最底层单元。",
+                        "Requires Industrial Renewal to be installed; otherwise this option does nothing.",
+                        "仅在安装了 Industrial Renewal 时生效。",
+                        "Default: true"
+        })
+        public static boolean enableIndustrialRenewalStorageFix = true;
 }

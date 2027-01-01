@@ -11,7 +11,8 @@
     "MetaTileEntityExtraStateMixin",
     "SimpleMachineItemCapabilityMixin",
     "xnet.TileEntityControllerMixin",
-    "holoinventory.HoloInventoryTileRequestMixin"
+    "holoinventory.HoloInventoryTileRequestMixin",
+    "industrialrenewal.TEStorageMixin"
   ],
   "server": [],
   "client": [

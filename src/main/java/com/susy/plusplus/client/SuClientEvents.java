@@ -61,9 +61,6 @@ public final class SuClientEvents {
         ConfiguratorKeys.init();
         MinecraftForge.EVENT_BUS.register(ConfiguratorKeys.class);
 
-        // Susy 中文补充翻译：默认关闭，只有 enableSusyTranslations=true 时才注入语言表
-        SusyLangOverride.init();
-
         // 蒸汽管道渲染器：必须在 preInit 里调用（创建 CCL 渲染类型 + 登记贴图回调），
         // 与 GT 自己的 FluidPipeRenderer.INSTANCE.preInit() 同一时机。
         SteamPipeRenderer.INSTANCE.preInit();

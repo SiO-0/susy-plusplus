@@ -1,52 +1,18 @@
-# 蒸汽泵覆盖板 / 蒸汽管道 / Susy 翻译开关
+# 蒸汽泵覆盖板 / 蒸汽管道
 
-> 本文覆盖三件事：
-> 1. **Susy-Core 2.0 中文补充翻译改为默认关闭**（`enableSusyTranslations`）；
-> 2. **蒸汽泵覆盖板**（1024 L/t、只过蒸汽、不耗电、无缓存）；
-> 3. **蒸汽管道**（2 个压力等级 × 5 种粗细 = 10 种方块）。
+> 本文覆盖两件事：
+> 1. **蒸汽泵覆盖板**（1024 L/t、只过蒸汽、不耗电、无缓存）；
+> 2. **蒸汽管道**（2 个压力等级 × 5 种粗细 = 10 种方块）。
 >
 > 相关代码：
-> [`SusyLangOverride.java`](../src/main/java/com/susy/plusplus/client/SusyLangOverride.java) ·
 > [`SteamPumpCover.java`](../src/main/java/com/susy/plusplus/cover/SteamPumpCover.java) ·
 > [`pipe/steam/`](../src/main/java/com/susy/plusplus/pipe/steam)
 
 ---
 
-## 1. Susy 翻译开关（`enableSusyTranslations`，默认 `false`）
+## 1. 蒸汽泵覆盖板（`enableSteamPump`，默认 `true`）
 
-### 1.1 为什么不能"放个 lang 文件然后默认不生效"
-
-Minecraft 会**无条件**加载资源包里所有
-`assets/<modid>/lang/<locale>.lang`，Forge 没有"按文件开关"的机制。
-所以只要文件放在 `lang/` 目录下，它就一定生效 —— 没有配置项能关掉它。
-
-### 1.2 本模组的做法
-
-| 项目 | 值 |
-| --- | --- |
-| 文件位置 | `assets/susyplusplus/lang_override/susy_zh_cn.lang`（**不在** `lang/` 下） |
-| 内容 | 只补 Susy-Core 缺失的中文键（材料 / 机器 / 方块 / metaitem / 配方表 …） |
-| 生效条件 | `enableSusyTranslations = true` **且** 游戏语言为中文 |
-| 注入时机 | 每次资源包重载后（`IResourceManagerReloadListener`） |
-| 注入方式 | 反射拿到 `net.minecraft.client.resources.Language` 内部的 `Map<String,String>`，`putAll` |
-
-要点：
-
-- MC 永远不会把这个文件当语言文件读取，所以**默认状态下它对游戏零影响**；
-- 注入是"只加不改"：已有键（例如 Susy-Core 自己翻好的）**不会被覆盖**；
-- 反射**不按字段名**取（开发环境叫 `languageList`，生产环境是 `field_74805_a`），
-  而是遍历 `Language` 的字段、取类型可赋值给 `Map` 的那一个，因此开发环境与线上包通用；
-- 反射失败只打一条 `WARN`，绝不崩溃；
-- 仅客户端有效（`@SideOnly(CLIENT)` + 只在 `SuClientEvents#init()` 里注册）。
-
-> 想改这份翻译：直接编辑 `assets/susyplusplus/lang_override/susy_zh_cn.lang`
-> （UTF-8，`键=值`，`#` 开头为注释），然后 `F3+T` 重载资源包即可。
-
----
-
-## 2. 蒸汽泵覆盖板（`enableSteamPump`，默认 `true`）
-
-### 2.1 物品与安装
+### 1.1 物品与安装
 
 | 项目 | 值 |
 | --- | --- |
@@ -62,17 +28,17 @@ CoverBehaviors.registerBehavior(STEAM_PUMP_COVER_ID, STEAM_PUMP,
         (definition, coverableView, side) -> new SteamPumpCover(definition, coverableView, side));
 ```
 
-### 2.2 行为
+### 1.2 行为
 
 | 属性 | 值 | 说明 |
 | --- | --- | --- |
-| 速率 | **1024 L/t（= 20480 L/s）** | 每 tick 上限真的被钳在 1024（见 §2.3） |
+| 速率 | **1024 L/t（= 20480 L/s）** | 每 tick 上限真的被钳在 1024（见 §1.3） |
 | 过滤 | **只过蒸汽** | 白名单：`gregtech:steam`、`susy:dense_steam`（注册名精确匹配） |
 | EU | **不消耗** | 继承 `CoverPump`，它本身不耗电 |
 | 缓存 | **无** | 与 GT 电动泵一致，只有"本秒剩余额度" |
 | 模式 | 导入 / 导出 | 沿用 GT 泵 UI 的 `PumpMode` |
 
-### 2.3 为什么还要重写 `doTransferFluids(int)`
+### 1.3 为什么还要重写 `doTransferFluids(int)`
 
 `javap -c` 核实 GTCEu **2.8.7** 的 `CoverPump#update()`：
 
@@ -96,7 +62,7 @@ protected int doTransferFluids(int transferLimit) {
 
 这样瞬时与平均都严格是 **1024 L/t**。
 
-### 2.4 流体过滤器为什么还在
+### 1.4 流体过滤器为什么还在
 
 2.8.7 的 `CoverPump` **没有** `createFilterRow()` 开关（那是 2.8.10 才出现的），
 过滤器行无法隐藏。因此本模组让过滤器**叠加**在蒸汽白名单上：
@@ -113,7 +79,7 @@ protected boolean checkInputFluid(FluidStack fluidStack) {
 - 设了过滤器 = 在蒸汽范围内再限定（例如只要 `dense_steam`）；
 - 过滤器**无法**让非蒸汽通过（白名单是硬性前置条件）。
 
-### 2.5 配方
+### 1.5 配方
 
 组装机，电路 **17**：
 
@@ -124,9 +90,9 @@ protected boolean checkInputFluid(FluidStack fluidStack) {
 
 ---
 
-## 3. 蒸汽管道（10 种）
+## 2. 蒸汽管道（10 种）
 
-### 3.1 速率规则
+### 2.1 速率规则
 
 用户口径：**基础速率取微型管道，规格倍率与 GT 流体管道一致**
 （GT `FluidPipeType`：tiny ×1 / small ×2 / normal ×6 / large ×12 / huge ×24）。
@@ -149,7 +115,7 @@ protected boolean checkInputFluid(FluidStack fluidStack) {
 > 里的两个基础速率，或 [`SteamPipeSize`](../src/main/java/com/susy/plusplus/pipe/steam/SteamPipeSize.java)
 > 里的倍率/粗细 —— 方块、缓冲罐容量、配方、语言键全部由这两处推导。
 
-### 3.2 方块 / 注册名
+### 2.2 方块 / 注册名
 
 低压：
 
@@ -167,11 +133,15 @@ protected boolean checkInputFluid(FluidStack fluidStack) {
   - `传输速率：<N> L/t`
   - `压力等级：低压 / 高压`
   - `仅可通过蒸汽`
-- 手持**任意管道物品**对准管道时，GT 的碰撞箱会拆成每面 **3×3 九宫格**
-  （用于点击阻断某一格连接）——这依赖 `BlockSteamPipe#isHoldingPipe` 返回
-  "手持的是不是 `ItemBlockPipe`"，与 GT 原版行为一致。
+- 手持**扳手**、**潜行并手持本模组的蒸汽管道物品**、或**覆盖板物品**对准管道时，
+  GT 会把碰撞箱与高亮叠加层切换为每面 **3×3 九宫格**（用于点击阻断某一格连接），
+  与 GT 原版管道完全一致。实现上需要两处同时对齐（详见 §5.3）：
+  `BlockSteamPipe` 像 `BlockFluidPipe` 一样登记 `wrench` 采掘工具/等级
+  （GT 的 `shouldRenderGridOverlays` 用它判定手持扳手是否触发）；
+  `isHoldingPipe` 只认本模组的 `ItemBlockSteamPipe`（与 GT 的
+  `shouldRenderGridOverlays` 中"主手物品类 == 方块对应物品类"的判定一致）。
 
-### 3.3 连接规则
+### 2.3 连接规则
 
 | 情况 | 是否连接 |
 | --- | --- |
@@ -185,7 +155,7 @@ protected boolean checkInputFluid(FluidStack fluidStack) {
 （`canPipesConnect` / `canPipeConnectToBlock`），因此扳手遮挡面、覆盖板、
 碰撞箱、CTM 外墙等行为与 GT 管道一致。
 
-### 3.4 流体搬运模型（与 GT 流体管道一致）
+### 2.4 流体搬运模型（与 GT 流体管道一致）
 
 **管道本身不存流体**，走的是与 GT 相同的"即时整网分发"：
 
@@ -215,13 +185,18 @@ protected boolean checkInputFluid(FluidStack fluidStack) {
 > 早期版本用的是"每根管道自带缓冲罐、每 tick 前推一格"，会出现
 > +1 tick/段 的延迟和管道残留，已按上面的模型重写。
 
-### 3.5 渲染
+### 2.5 渲染
 
 - 方块：`getRenderType()` 返回自定义 CCL 渲染类型（[`SteamPipeRenderer`](../src/main/java/com/susy/plusplus/client/renderer/SteamPipeRenderer.java)）；
-- 贴图：**完全复用 GT 的管道贴图**，不新增任何 PNG
-  - 端面：`Textures.PIPE_TINY / SMALL / NORMAL / LARGE / HUGE`（按粗细）
-  - 侧面：`Textures.PIPE_SIDE`
-  - 颜色：低压橙色 `0xFF8C1A`、高压黑色 `0x1A1A1A`（仅染色，不换贴图；高压用近黑以保留贴图明暗）
+- 贴图：**本模组自带的 16×16 贴图**（`assets/susyplusplus/textures/blocks/pipe/`）：
+  - 端面：`steam_<low|high>_<tiny|small|normal|large|huge>.png`（5 种粗细 × 2 种压力）
+  - 侧面：`steam_<low|high>_side.png`
+  - 颜色直接烘焙进贴图：低压为铜/青铜橙色、高压为深色钢铁，高光与铆钉细节保留
+    （早期版本是把 GT 的亮灰贴图乘 `0x1A1A1A`，高光会被一起乘没）；
+  - `SteamPipeRenderer#registerIcons(TextureMap)` 注册这些贴图
+    （`PipeRenderer#preInit()` 会把它挂到 CCL 的贴图注册表，资源重载时重新调用）；
+    若注册失败（返回 null）则退回 GT 的 `PIPE_*` 贴图 + 压力颜色乘算，不会不画；
+  - 贴图已带压力颜色，喷漆时仍由 `PipeRenderContext.color` 乘上油漆色，行为与 GT 管道一致；
 - 为什么不能直接用 `FluidPipeRenderer`：它内部是
   `EnumMap<FluidPipeType, TextureAtlasSprite>` 且要求 `Material != null`，
   对非材质的 10 种规格会直接返回（什么都不画）；
@@ -237,7 +212,7 @@ protected boolean checkInputFluid(FluidStack fluidStack) {
 > `compileOnly fileTree(dir: 'run/mods', include: ['CTM-*.jar'])`（仅编译期）。
 > 运行期由整合包里的 CTM 提供。
 
-### 3.6 配方（合金炉；材料 + 模头）
+### 2.6 配方（合金炉；材料 + 模头）
 
 - **低压 → 粗青铜合金**（GT 材料 `Potin`），**高压 → 钢**；
 - 机器：**合金炉**（`ALLOY_SMELTER_RECIPES`）。GT 的 **蒸汽合金炉
@@ -268,7 +243,7 @@ protected boolean checkInputFluid(FluidStack fluidStack) {
 > 早期版本经历"1 板 → 8 根（太便宜）"→"组装机无电路（与 GT 配方抢匹配）"→
 > "锻压机 + 5 种通用模具"→ 最终上表的"合金炉 + GT 管道模头"。
 
-### 3.7 语言键
+### 2.7 语言键
 
 ```
 tile.susyplusplus.low_pressure_steam_pipe_<tiny|small|normal|large|huge>.name
@@ -279,21 +254,19 @@ tile.susyplusplus.high_pressure_steam_pipe_<tiny|small|normal|large|huge>.name
 
 ---
 
-## 4. 游戏内验证清单
+## 3. 游戏内验证清单
 
-1. **翻译开关默认关闭**：默认配置下启动，Susy 的机器/材料名应是英文（或 Susy-Core 自带的翻译）；
-   把 `enableSusyTranslations` 改成 `true` 重启，`F3+T` 后应变成中文补充内容；
-2. **蒸汽泵**：JEI 组装机里找电路 17 → 做出 `susyplusplus:steam_pump`；
+1. **蒸汽泵**：JEI 组装机里找电路 17 → 做出 `susyplusplus:steam_pump`；
    右键机器/管道安装；管道里通蒸汽时每 tick 传输量应不超过 1024 L；
    用水/其它流体测试应被拒绝；
-3. **蒸汽管道**：创造模式管道标签里应有 10 个蒸汽管道；
+2. **蒸汽管道**：创造模式管道标签里应有 10 个蒸汽管道；
    低压与高压相邻时**不相连**；同一压力下不同粗细相连且由最细者限速；
    管道能装覆盖板、能用扳手遮挡面；
-4. **速率**：低压巨型应为 1536 L/t、高压巨型 6144 L/t（用储罐读数或 TOP/WAILA 观察）。
+3. **速率**：低压巨型应为 1536 L/t、高压巨型 6144 L/t（用储罐读数或 TOP/WAILA 观察）。
 
 ---
 
-## 5. 已知限制
+## 4. 已知限制
 
 - 低压力管网与高压力管网**永不互连**，需要玩家自己做压力转换；
 - 网络吞吐由**最细那根**管道决定（与 GT 相同）；
@@ -304,9 +277,9 @@ tile.susyplusplus.high_pressure_steam_pipe_<tiny|small|normal|large|huge>.name
 
 ---
 
-## 6. 已修复的坑（供后续维护参考）
+## 5. 已修复的坑（供后续维护参考）
 
-### 6.1 打开配置器 UI / 看向管道时崩溃：`NoSuchMethodError`
+### 5.1 打开配置器 UI / 看向管道时崩溃：`NoSuchMethodError`
 
 崩溃栈：
 
@@ -329,7 +302,7 @@ java.lang.NoSuchMethodError: 'net.minecraft.item.ItemStack
 `getHeldItem*` / `isSneaking` 这些未映射名字（全部变成 `func_184614_ca` /
 `func_184592_cb` / `func_184586_b` / `func_70093_af`）。
 
-### 6.2 `TileEntitySteamPipe is missing a mapping!`（一放管道/一开界面就崩）
+### 5.2 `TileEntitySteamPipe is missing a mapping!`（一放管道/一开界面就崩）
 
 ```text
 Description: Exception ticking world
@@ -354,13 +327,29 @@ GameRegistry.registerTileEntity(TileEntitySteamPipe.class,
 > 这也解释了"配置器打开 UI 还是会崩"：配置器界面本身没问题，
 > 是打开界面时服务端/客户端同步区块，碰到未注册的管道方块实体而后台崩掉。
 
-### 6.3 手持扳手对准管道没有九宫格
+### 5.3 手持扳手 / 管道对准管道没有九宫格（或显示成整方块选框）
 
-`BlockPipe#hasPipeCollisionChangingItem` → `isHoldingPipe(player)`，
-本模组最初只认"本方块自己的物品"，导致手持扳手/其它管道时没有 3×3 碰撞箱网格。
-现已改成与 GT 一致：`stack.getItem() instanceof ItemBlockPipe`。
+GT 的 3×3 九宫格叠加层由 `ToolEventHandlers#shouldRenderGridOverlays` 绘制，
+它和 `BlockPipe#hasPipeCollisionChangingItem`（决定碰撞箱是否拆成九宫格）是**两套独立判定**，
+必须同时满足才会显示正常。这里踩过两个坑：
 
-### 6.4 管道"没有连接和传输"
+1. **方块没有登记 `wrench` 采掘工具**：`shouldRenderGridOverlays` 对管道先看
+   `pipe.isToolEffective("wrench", state)`，它查的是方块登记的采掘工具/等级。
+   `BlockSteamPipe` 构造器原先只调用了 `setCreativeTab`，没有像 GT 的
+   `BlockFluidPipe` 那样写 `setHarvestLevel(ToolClasses.WRENCH, 1)`，于是手持扳手时
+   叠加层条件不成立，游戏退回原版的高亮框 —— 由于碰撞箱已经被 `isPipeTool` 换成整方块，
+   看到的正好是一个普通整方块选框而不是九宫格。现已补上 `setHarvestLevel(ToolClasses.WRENCH, 1)`
+   （同时修复了非创造模式用扳手挖管道不掉落的问题）。
+2. **`isHoldingPipe` 判得太宽**：第一版写的是 `instanceof ItemBlockPipe`（所有管道的公共父类），
+   导致手持**任意** GT 管道潜行时，碰撞箱会变成整方块；但 GT 的叠加层只认
+   "主手物品类 == 该管道方块对应物品的类"，于是又变成整方块选框。现已与 GT 的
+   `BlockFluidPipe#isHoldingPipe` 对齐：只认本模组自己的 `ItemBlockSteamPipe`
+   （10 种规格共用该类）。手持扳手则由 GT 的 `isPipeTool` 分支命中，不依赖此方法。
+
+修复后：手持扳手、本模组蒸汽管道（潜行）或覆盖板物品时，管道在任意连接状态下都会画出
+与 GT 管道一致的 3×3 九宫格（每格线条由 `TileEntityPipeBase#isConnected` 决定）。
+
+### 5.4 管道"没有连接和传输"
 
 两个独立原因，都已修：
 

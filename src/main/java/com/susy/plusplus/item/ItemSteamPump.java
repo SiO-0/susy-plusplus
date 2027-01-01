@@ -23,8 +23,8 @@ import net.minecraft.util.ResourceLocation;
  * <p>
  * 模型：{@code createItemModelPath} 返回不含 {@code item/} 前缀的 {@code susyplusplus:steam_pump}，
  * 对应 {@code assets/susyplusplus/models/item/steam_pump.json}；其 {@code layer0}
- * <b>直接引用 GT 的 LV 电动泵贴图</b>
- * {@code gregtech:items/metaitems/electric.pump.lv}，因此不需要新增任何 PNG。
+ * 指向本模组自带的 16×16 黄铜泵图标 {@code susyplusplus:item/steam_pump}
+ * （{@code textures/item/steam_pump.png}），与蒸汽管道的铜/钢配色呼应。
  * </p>
  */
 public class ItemSteamPump extends StandardMetaItem {

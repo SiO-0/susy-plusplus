@@ -83,8 +83,16 @@ tasks.matching { it.name in ['runClient', ...] }.configureEach {
 > 而 `JAVA_TOOL_OPTIONS` 会被所有 JVM（包括 Cleanroom 重新拉起的子进程）继承，
 > 启动后日志里应出现 `Picked up JAVA_TOOL_OPTIONS: ...` 以确认生效。
 
-另外堆已从 6G 降到 **3G**（`gradle.properties` 的
-`extra_jvm_args = -Xms1G -Xmx3G`）。
+堆大小由 `gradle.properties` 的 `extra_jvm_args` 决定（Cleanroom relauncher 会把父进程
+JVM 的 `-Xms/-Xmx` **原样转发**给真正的游戏子进程）。当前按需求设为 **8 GB**：
+
+```
+extra_jvm_args = -Xms1G -Xmx8192M
+```
+
+> ⚠ 8 GB 堆对本机（物理 15.8 GB、页面文件 3.5 GB）来说很激进：堆之外还有 2–3 GB 原生内存，
+> 加上 Windows / IDE / Gradle 守护进程，很容易再次触发第 2 节的原生 OOM。
+> 用 8 GB 前请先按 §2.2 把页面文件调到 初始 8192 / 最大 24576 MB，并用 `run-client.bat` 启动。
 
 也可以继续用 [`run-client.bat`](../run-client.bat)：它会先 `gradlew --stop`
 （释放约 3 GB 的 Gradle 守护进程）再启动。
@@ -97,7 +105,7 @@ tasks.matching { it.name in ['runClient', ...] }.configureEach {
 
 - 关掉多余的 VS Code 窗口 / 浏览器（当前多开约占 3.1 GB）；
 - 游戏内图形设置可适当降低（OptiFine 的 render distance / mipmap 会占原生内存）；
-- 需要「绝对不再 OOM」时，把堆降到 `-Xmx3G`（`gradle.properties` 的 `extra_jvm_args`）。
+- 需要「绝对不再 OOM」时，把 `gradle.properties` 的 `extra_jvm_args` 堆改小（例如 `-Xmx3G`）。
 
 ---
 
