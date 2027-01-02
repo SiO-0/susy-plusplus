@@ -157,38 +157,26 @@ public interface IWaterproofMachine {
 
 - 防水：`TextFormatting.GREEN` + `{*info.susyplusplus.waterproof*}` → **绿色“防水”**
 - 不防水：`TextFormatting.RED` + `{*info.susyplusplus.not_waterproof*}` → **红色“不防水”**
-- 仅对 `instanceof IWaterproofMachine` 的机器显示。
+- **只对会因遇水 / 地形爆炸的机器显示**（白名单，见 §5.1）。
 
----
+### 5.1 白名单：只保留遇水爆炸相关机器
 
-### 5.1 显示豁免：这些机器**不再**显示防水提示
+GT 2.8.10 中调用 `MetaTileEntity#checkWeatherOrTerrainExplosion` 的类只有两个，
+`WaterproofInfoProvider#isExplosionRelevant` 据此做白名单：
 
-有些机器根本没有"防水"这个概念——它们不会参与 GT 的 `checkWeatherOrTerrainExplosion`，
-给它们显示红色的"不防水"只会误导玩家。因此 `WaterproofInfoProvider` 的判定顺序是：
-
-| 优先级 | 情况 | 显示 |
-| --- | --- | --- |
-| 1 | **天生防水**：机器自己覆写 `getIsWeatherOrTerrainResistant()` 返回 true（碎岩机、泵、钓鱼机、方块破坏机…） | 🟢 防水（**保留**） |
-| 2 | **被喷漆刷过** | 🟢 防水 |
-| 3 | **与防水无关**的机器（下表） | ⬜ **完全不显示** |
-| 4 | 其余（确实会因水/地形爆炸，且没刷漆） | 🔴 不防水 |
-
-**第 3 类的豁免清单**（`WaterproofInfoProvider#isWaterproofingIrrelevant`，用基类做
-`instanceof`，因此 GT 与其它附属的子类一并覆盖）：
-
-| 类别 | 判定的基类 |
+| 判定的基类 | 说明 |
 | --- | --- |
-| 蒸汽机器（单方块） | `gregtech.api.metatileentity.SteamMetaTileEntity` |
-| 蒸汽多方块 | `gregtech.api.metatileentity.multiblock.RecipeMapSteamMultiblockController` |
-| 大锅炉 | `gregtech.common.metatileentities.multi.MetaTileEntityLargeBoiler` |
-| 桶 | `gregtech.common.metatileentities.storage.MetaTileEntityDrum` |
-| 板条箱 | `gregtech.common.metatileentities.storage.MetaTileEntityCrate` |
-| 超级箱 | `gregtech.common.metatileentities.storage.MetaTileEntityQuantumChest` |
-| 超级缸 | `gregtech.common.metatileentities.storage.MetaTileEntityQuantumTank` |
-| 大型储罐 | `gregtech.common.metatileentities.multi.MetaTileEntityMultiblockTank` |
+| `gregtech.api.metatileentity.TieredMetaTileEntity` | 所有电压分级电动机器（含碎岩机 / 泵 / 钓鱼机 / 方块破坏机等天生抗性子类） |
+| `gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityEnergyHatch` | 多方块能源仓 |
 
-> 想再豁免别的机器，在 `isWaterproofingIrrelevant` 里加一行 `instanceof` 即可。
-> 注意：**天生防水的机器不会被豁免**（走优先级 1，照常显示绿色"防水"）。
+白名单内：`isWaterproof() || getIsWeatherOrTerrainResistant()` → 🟢 绿色“防水”，否则 🔴 红色“不防水”。
+
+**白名单外一律不显示任何防水提示**（即使被防水喷漆刷过）：蒸汽机器、蒸汽多方块、大锅炉、
+桶 / 板条箱 / 超级箱 / 超级缸 / 大型储罐、普通多方块部件、`LongDistanceEndpoint` 等。
+这些机器根本不参与遇水爆炸判定，显示“防水 / 不防水”只会误导。
+
+> 旧实现用黑名单豁免且把“天生防水 / 已刷漆”放在豁免之前，导致刷过漆的无关机器仍显示绿色“防水”，
+> 已改为先判白名单再判状态。喷漆本身的功能与 NBT 持久化不受影响。
 
 ---
 
@@ -340,8 +328,10 @@ tasks.matching { it.name in ['runClient', 'runServer', 'runObfClient', 'runObfSe
   `getIsWeatherOrTerrainResistant()` 返回 `true`）。
   Mixin 仅在**我们设置了防水标记**时把该判定改为 `true`；不防水机器逻辑完全不变
   （`run/logs/cleanmix.log` 已确认 `APPLY mixins.susyplusplus.json:MetaTileEntityWaterproofMixin -> MetaTileEntity`）。
-- **TOP 判定已兼容天生抗性**：改为 `防水 = isWaterproof() || getIsWeatherOrTerrainResistant()`，
-  因此碎岩机等天生抗性的机器现在显示绿色“防水”。
+- **TOP 判定已收敛为遇水爆炸白名单**：只在 `TieredMetaTileEntity` 与 `MetaTileEntityEnergyHatch`
+  上显示防水状态，且 `防水 = isWaterproof() || getIsWeatherOrTerrainResistant()`；
+  碎岩机等天生抗性的电动机器显示绿色“防水”，蒸汽机 / 桶 / 板条箱 / 多方块部件等
+  与遇水爆炸无关的机器一律不显示。
 - **物品模型**：由 [`ItemWaterproofSprayCan#createItemModelPath`](src/main/java/com/susy/plusplus/item/ItemWaterproofSprayCan.java:53)
   直接返回 GT 原版模型 `gregtech:metaitems/spray.can.dyes.blue`（**不带 `item/` 前缀**）；
   [`SuClientEvents`](src/main/java/com/susy/plusplus/client/SuClientEvents.java:1) 仍在客户端

@@ -11,9 +11,13 @@
     "MetaTileEntityExtraStateMixin",
     "MetaTileEntityCrateMixin",
     "SimpleMachineItemCapabilityMixin",
+    "AbstractRecipeLogicLowPowerMixin",
+    "MultiblockWithDisplayBaseLowPowerMixin",
+    "MetaTileEntityLowPowerMixin",
     "xnet.TileEntityControllerMixin",
     "holoinventory.HoloInventoryTileRequestMixin",
-    "industrialrenewal.TEStorageMixin"
+    "industrialrenewal.TEStorageMixin",
+    "industrialrenewal.TEFluidTankMixin"
   ],
   "server": [],
   "client": [

@@ -32,7 +32,7 @@ public final class SuTopIntegration {
             return;
         }
         oneProbe.registerProvider(new WaterproofInfoProvider());
-        SusyPlusPlus.LOGGER.info("已注册 The One Probe 防水状态显示。");
+        SusyPlusPlus.LOGGER.info("已注册 The One Probe 遇水爆炸机器防水状态显示。");
 
         oneProbe.registerProvider(new WirelessTowerInfoProvider());
         SusyPlusPlus.LOGGER.info("已注册 The One Probe 无线能量传输塔进度显示。");
@@ -42,5 +42,10 @@ public final class SuTopIntegration {
 
         oneProbe.registerProvider(new MachineNameInfoProvider());
         SusyPlusPlus.LOGGER.info("已注册 The One Probe 机器自定义名称显示。");
+
+        if (com.susy.plusplus.config.SuConfig.enableLowPowerHints) {
+            oneProbe.registerProvider(new EnergyShortageInfoProvider());
+            SusyPlusPlus.LOGGER.info("已注册 The One Probe 机器能量不足提示。");
+        }
     }
 }

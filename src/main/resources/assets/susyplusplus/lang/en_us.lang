@@ -297,3 +297,24 @@ susyplusplus.gui.taped_crate.state.off=Disabled
 susyplusplus.gui.taped_crate.hint=Settings are stored on this packed crate itself.
 susyplusplus.tooltip.taped_crate.open=Right-click air to open this crate
 susyplusplus.tooltip.taped_crate.config=Sneak + right-click air to open its pickup settings
+
+# Industrial Renewal Fluid Tank tweaks
+susyplusplus.gui.ir_fluid_tank.title=Fluid Tank
+
+# Machine low-power hints (GTCEM style)
+susyplusplus.energy.low_power.prefix=Failure Reason: %s
+susyplusplus.energy.low_power.derated=Power limited, running at reduced throughput
+susyplusplus.energy.low_power.derated_detail=Running %1$s / %2$s parallel recipes
+susyplusplus.energy.low_power.not_enough=Not enough power to run recipe
+susyplusplus.energy.low_power.not_enough_detail=Current input %1$s EU/t, recipe requires %2$s EU/t
+susyplusplus.energy.low_power.voltage_low=Energy hatch voltage below recipe requirement
+susyplusplus.energy.low_power.voltage_low_detail=Energy hatch voltage %1$s EU/t, below recipe requirement %2$s EU/t
+susyplusplus.energy.low_power.interrupted=Power supply interrupted, recipe paused (progress kept)
+susyplusplus.energy.low_power.interrupted_detail=Current input %1$s EU/t, recipe requires %2$s EU/t
+susyplusplus.top.low_power.detail=Detail: %s
+susyplusplus.top.low_power.failure=Failure Reason: 
+susyplusplus.top.low_power.current=Current input: 
+susyplusplus.top.low_power.required=Recipe requires: 
+susyplusplus.top.low_power.voltage=Hatch voltage: 
+susyplusplus.top.low_power.parallel=Active parallel: 
+susyplusplus.top.low_power.limit=Parallel limit: 

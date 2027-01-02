@@ -206,18 +206,25 @@ GT 2.8.x 早于这个 API，返回的是自己的一堆 `IItemHandler` 实现（
 ### 2.2 做法
 
 [`HoloInventoryTileRequestMixin`](../src/main/java/com/susy/plusplus/mixin/holoinventory/HoloInventoryTileRequestMixin.java)：
-在该处理器 `onMessage(...)` 的 **HEAD** 拦下：
+在该处理器 `onMessage(...)` 的 **HEAD** 拦下，但**只接管原本会走 `IItemHandler` 且用
+`te.getBlockType().getUnlocalizedName()` 兜底的那条路径**：
 
-1. 从 `MessageContext` 拿玩家（服务端）→ `getServerWorld()` → `getTileEntity(pos)`；
-2. 用 **`IGregTechTileEntity`**（GT 自己的接口，避免引用 `MetaTileEntityHolder` ——
-   它通过 `@Optional.Interface` 实现了 AE2 的 `IActionHost`，编译期会要求 AE2 类）判断是否 GT 机器；
-3. 取 `ITEM_HANDLER` 能力；**没有物品槽的机器直接放行**（保持原行为：没有全息信息）；
-4. 名字取 `mte.getMetaFullName()` 的服务端翻译（`I18n.translateToLocal`，键格式与 GT 一致，
-   例如 `susyplusplus.machine.steel_multiblock_crate.name`）；
-5. 用**反射**构造 `PlainInventory(pos, name, handler)` 并 `setReturnValue(...)`。
+1. 反射读 `TileRequest#pos` 与 `RequestMessage#dim`，用
+   `DimensionManager.getWorld(dim)` 取世界（与原版一致，跨维度请求也正确）；
+2. 锁着的容器、被 `Helper.banned` 拉黑的类、末影箱 / 唱片机 / 箱子 / `IInventory` /
+   `INamedItemHandler` 一律**放行**，保持其他容器与机器的原有显示；
+3. 取 `ITEM_HANDLER` 能力；**没有物品槽的方块直接放行**（保持原行为：没有全息信息）；
+4. 默认名称取**物品形式显示的名称**：
+   - GT 机器（`IGregTechTileEntity`）：`mte.getStackForm().getDisplayName()`；
+   - 其它方块：`new ItemStack(block, 1, block.damageDropped(state)).getDisplayName()`；
+5. 若目标是 GT 机器且 `CustomName` 含**有效可见字符**（通过 `MachineNameHelper.getName()` 读取，
+   排除空串、纯空白/控制字符、纯 `§` 格式码），则**优先显示自定义名称**；
+   否则回退到第 4 步的物品名称；
+6. 用**反射**构造 `PlainInventory(pos, name, handler)` 并 `setReturnValue(...)`。
 
 ⚠ 反射的原因：本模组**不把 HoloInventory 写进编译期依赖**（别人不一定装），
-所以补丁只依赖 Forge 的 `IMessage` / `MessageContext`。
+所以补丁只依赖 Forge 的 `IMessage` / `MessageContext`，`INamedItemHandler` /
+`Helper.banned` / `PlainInventory` 全部运行时解析。
 任何一步失败只打一条 WARN 并走回原逻辑，不影响游戏。
 
 ### 2.3 踩坑记录：为什么第一版补丁修好后仍然显示 `tile.unnamed`

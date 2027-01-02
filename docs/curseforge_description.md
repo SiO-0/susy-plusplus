@@ -33,6 +33,7 @@ The mod does not alter the normal SUSY progression. Every feature has its own in
 | **GTCEu Enhancements** | Right-click a tape-packed crate in your inventory to open it directly; Sneak + Right-click toggles automatic pickup into the crate and voiding of overflow items. | — | Default On | On |
 | **XNet Patch** | English + Chinese localization for XNet controller hard-coded text. | — | Default On | On |
 | **Industrial Renewal Patch** | Fixes Industrial Renewal Storage so breaking a stacked unit no longer drops every item in the stack. | — | Default On | On |
+| **Industrial Renewal Fluid Tank Tweaks** | Removes the Fluid Tank's hardcoded 1000 mB/t output limit and adds a GTCEu multiblock-tank-style GUI on right-click (bucket fill/empty supported). | — | Default On | Off |
 | **HoloInventory Patch** | Fixes machine names not being displayed correctly. | — | Default On | On |
 | **Rubber Pipe Tweaks** | Rebalances rubber pipe throughput. | — | Default Off | Off |
 | **Pyrotech Recipes** | Adds a few Pyrotech recipes to GT machines. | — | Default On | Off |

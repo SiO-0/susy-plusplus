@@ -38,10 +38,12 @@ public class SuConfig {
                         "  3) the Wireless Energy Transmission Tower is NOT registered;",
                         "  4) the rubber fluid-pipe tweaks are skipped;",
                         "  5) the Pyrotech recipe tweaks are skipped;",
-                        "  6) the Fluid Sample Storage machines (MV / HV / EV) are NOT registered.",
+                        "  6) the Fluid Sample Storage machines (MV / HV / EV) are NOT registered;",
+                        "  7) the Industrial Renewal Fluid Tank tweaks (unlimited output + GTCEu-style GUI) are skipped.",
                         "启用后：不再注册「防水漆液」流体材料；防水喷漆改为在灌装机里用",
                         "「空喷漆罐 + 液态硅橡胶 576 mB」合成（不再有搅拌机配方）；",
-                        "同时不注册无线能量传输塔与流体样品存储、跳过橡胶管道修改与火种科技配方。",
+                        "同时不注册无线能量传输塔与流体样品存储、跳过橡胶管道修改与火种科技配方，",
+                        "并关闭工业复兴 Fluid Tank 补丁（解除输出限速 + GTCEu 风格界面）。",
                         "Default: false"
         })
         public static boolean vanillaGtCompat = false;
@@ -274,4 +276,30 @@ public class SuConfig {
                         "Default: true"
         })
         public static boolean enableIndustrialRenewalStorageFix = true;
+
+        @Config.Comment({
+                        "Remove Industrial Renewal's Fluid Tank output rate limit (hardcoded 1000 mB/t)",
+                        "and add a GTCEu multiblock-tank-style GUI on right-click (bucket fill/empty supported).",
+                        "Default: true, but automatically disabled when vanillaGtCompat is ON.",
+                        "解除工业复兴(Industrial Renewal) Fluid Tank 多方块储罐的输出速率限制",
+                        "（原本硬编码 1000 mB/t），并新增类似 GTCEu 多方块储罐的右键界面",
+                        "（支持手持桶直接装入/取出）。",
+                        "默认开启；开启 vanillaGtCompat 时自动关闭。",
+                        "Requires Industrial Renewal to be installed; otherwise this option does nothing.",
+                        "仅在安装了 Industrial Renewal 时生效。",
+                        "Default: true"
+        })
+        public static boolean enableIndustrialRenewalFluidTankTweaks = true;
+
+        @Config.Comment({
+                        "Show GTCEM-style low-power hints on all GregTech recipe machines.",
+                        "States: L1 power-limited (yellow), L2 not enough power / voltage too low (red),",
+                        "L3 power interrupted (red, one-shot chat notice when opening the machine GUI).",
+                        "Displayed in the multiblock indicator tooltip, The One Probe, and on GUI open.",
+                        "在所有 GT 配方机器上显示 GTCEM 风格的「能量不足」提示：",
+                        "L1 电力受限（黄）/ L2 电力不足或电压过低（红）/ L3 供电中断（红，开 GUI 时一次性聊天提醒）。",
+                        "展示位置：多方块指示器 tooltip、The One Probe、以及打开机器界面时的一次状态消息。",
+                        "Default: true"
+        })
+        public static boolean enableLowPowerHints = true;
 }

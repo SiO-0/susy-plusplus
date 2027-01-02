@@ -4,15 +4,26 @@ import java.lang.reflect.Field;
 
 import com.susy.plusplus.SusyPlusPlus;
 import com.susy.plusplus.config.SuConfig;
+import com.susy.plusplus.machine.MachineNameHelper;
 
 import gregtech.api.metatileentity.MetaTileEntity;
 import gregtech.api.metatileentity.interfaces.IGregTechTileEntity;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockJukebox;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.tileentity.TileEntityEnderChest;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.translation.I18n;
+import net.minecraft.world.ILockableContainer;
 import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -25,9 +36,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 让 HoloInventory 对准 GT 机器时能显示<b>机器名称</b>（③）。
+ * 让 HoloInventory 对准方块时显示<b>物品形式显示的名称</b>，GT 机器优先显示有效的自定义名称。
  *
- * <h3>为什么原本显示不出来</h3>
+ * <h3>为什么原本显示不出来 / 显示错</h3>
  *
  * <p>
  * HoloInventory（{@code net.dries007.holoInventory}，modid {@code holoinventory}）的
@@ -35,31 +46,36 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * </p>
  *
  * <ol>
- * <li>{@code world.getTileEntity(pos)}</li>
- * <li>不是箱子 / 末影箱 / 唱片机 → 取 {@code ITEM_HANDLER} 能力得到 {@code IItemHandler}</li>
- * <li><b>{@code if (iih instanceof INamedItemHandler) name = getItemHandlerName()}</b></li>
- * <li>用 {@code new PlainInventory(pos, name, iih)} 回包</li>
+ * <li>{@code DimensionManager.getWorld(message.dim)} → {@code world.getTileEntity(pos)}；</li>
+ * <li>箱子 / 末影箱 / 唱片机 / {@code IInventory} 各有专门分支；</li>
+ * <li>否则取 {@code ITEM_HANDLER} 能力得到 {@code IItemHandler}；</li>
+ * <li><b>{@code if (te instanceof INamedItemHandler) name = getItemHandlerName()}</b>，
+ * 否则名字是 {@code te.getBlockType().getUnlocalizedName()}（GT 机器方块为 {@code tile.unnamed}）；</li>
+ * <li>用 {@code new PlainInventory(pos, name, iih)} 回包。</li>
  * </ol>
  *
  * <p>
- * 也就是说：名字来自"<b>物品库存对象</b>"是否实现了它的
- * {@code api.INamedItemHandler} 接口。而 GT 2.8.x 早于这个 API，
- * 它返回的是自己的一堆 {@code IItemHandler} 实现（每种机器可能还不同），
- * 都不含该接口 —— 所以全息板拿不到名字。
+ * GT 2.8.x 早于 {@code INamedItemHandler} API，所以全息板对准 GT 机器时名字是 {@code tile.unnamed}。
  * </p>
  *
  * <h3>本补丁怎么做</h3>
  *
  * <p>
- * 在这个服务端处理器<b>最前面</b>拦下来：如果目标是 GT 机器
- * （{@code MetaTileEntityHolder}）且确实有物品库存，就自己构造同样类型的回包
- * （{@code PlainInventory(pos, 机器名, handler)}）并直接返回。
+ * 在服务端处理器最前面拦下，<b>只接管原本会走 {@code IItemHandler} 且用方块未本地化名兜底的那条路径</b>：
  * </p>
  *
+ * <ul>
+ * <li>其余分支（末影箱、唱片机、箱子、{@code IInventory}、{@code INamedItemHandler}、被 ban 的类、
+ * 无物品槽的方块）一律放行，完全保持 HoloInventory 原样，避免影响其他容器或机器；</li>
+ * <li>名称默认取<b>物品形式显示的名称</b>：GT 机器用 {@code mte.getStackForm().getDisplayName()}，
+ * 其它方块用 {@code new ItemStack(block, 1, block.damageDropped(state)).getDisplayName()}；</li>
+ * <li>若目标是 GT 机器且 {@code CustomName} 含<b>有效可见字符</b>（不是空串、纯空白或纯 {@code §} 格式码），
+ * 则优先显示自定义名称；否则回退到上面的物品名称。</li>
+ * </ul>
+ *
  * <p>
- * 为了<b>不把 HoloInventory 写进编译期依赖</b>（别人不一定装它），
- * 回包类型用反射创建；这样本模组对 HoloInventory 只是"运行时可选补丁"。
- * 补丁失败只会打一条 WARN 并走回原逻辑，不影响游戏。
+ * 为了不把 HoloInventory 写进编译期依赖，回包类型与 {@code INamedItemHandler} / {@code Helper.banned}
+ * 都用反射判断；补丁失败只打一条 WARN 并走回原逻辑。
  * </p>
  */
 @Pseudo
@@ -69,6 +85,10 @@ public class HoloInventoryTileRequestMixin {
     /** HoloInventory 用来回包的类型（反射使用，避免编译期依赖）。 */
     private static final String PLAIN_INVENTORY =
             "net.dries007.holoInventory.network.response.PlainInventory";
+
+    /** HoloInventory 的命名库存接口（反射使用，避免编译期依赖）。 */
+    private static final String NAMED_HANDLER =
+            "net.dries007.holoInventory.api.INamedItemHandler";
 
     /**
      * 必须用<b>完整描述符</b>指向那个"桥接方法"。
@@ -112,18 +132,36 @@ public class HoloInventoryTileRequestMixin {
                 return;
             }
 
-            World world = player.getServerWorld();
+            // 与原版 HoloInventory 一致：按请求携带的维度取世界，而不是玩家当前所在维度
+            int dim = dimOf(message);
+            World world = dim >= 0 ? DimensionManager.getWorld(dim) : null;
+            if (world == null) {
+                return;
+            }
             TileEntity tileEntity = world.getTileEntity(pos);
-            // 用 GT 自己的接口判断（不要直接引用 MetaTileEntityHolder：它通过
-            // @Optional.Interface 实现了 AE2 的 IActionHost，编译期会要求 AE2 类）
-            if (!(tileEntity instanceof IGregTechTileEntity)) {
+            if (tileEntity == null) {
                 return;
             }
-            MetaTileEntity mte = ((IGregTechTileEntity) tileEntity).getMetaTileEntity();
-            if (mte == null) {
+            // 锁着的容器、被 HoloInventory 拉黑的方块，一律交回原逻辑
+            if (tileEntity instanceof ILockableContainer &&
+                    !player.canOpen(((ILockableContainer) tileEntity).getLockCode())) {
                 return;
             }
-
+            if (isBanned(tileEntity)) {
+                return;
+            }
+            // 原逻辑的专用分支：箱子 / 末影箱 / 唱片机 / IInventory / INamedItemHandler
+            // 都不接管，保持其他容器和机器的正常显示
+            if (tileEntity instanceof TileEntityEnderChest ||
+                    tileEntity instanceof BlockJukebox.TileEntityJukebox ||
+                    tileEntity instanceof TileEntityChest ||
+                    tileEntity instanceof IInventory ||
+                    isNamedItemHandler(tileEntity)) {
+                return;
+            }
+            if (!tileEntity.hasCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)) {
+                return;
+            }
             IItemHandler handler = tileEntity.getCapability(
                     CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
             if (handler == null || handler.getSlots() <= 0) {
@@ -131,7 +169,16 @@ public class HoloInventoryTileRequestMixin {
                 return;
             }
 
-            String name = I18n.translateToLocal(mte.getMetaFullName());
+            MetaTileEntity mte = tileEntity instanceof IGregTechTileEntity
+                    ? ((IGregTechTileEntity) tileEntity).getMetaTileEntity() : null;
+            String name = itemDisplayName(world, pos, mte);
+            if (mte != null) {
+                String customName = MachineNameHelper.getName(world, pos);
+                if (hasVisibleCharacters(customName)) {
+                    name = customName;
+                }
+            }
+
             Object response = buildResponse(pos, name, handler);
             if (response instanceof IMessage) {
                 cir.setReturnValue((IMessage) response);
@@ -139,6 +186,71 @@ public class HoloInventoryTileRequestMixin {
         } catch (Throwable t) {
             SusyPlusPlus.LOGGER.warn("[SusyPlusPlus] HoloInventory machine-name patch skipped: {}", t.toString());
         }
+    }
+
+    /**
+     * 取方块的<b>物品形式显示名称</b>。
+     *
+     * <p>
+     * GT 机器用 {@code mte.getStackForm().getDisplayName()}（{@code MachineItemBlock}
+     * 会按物品元数据还原 MTE 并翻译 {@code getMetaFullName()}）；
+     * 其它方块用 {@code new ItemStack(block, 1, block.damageDropped(state)).getDisplayName()}。
+     * 两者都用服务端的 {@code net.minecraft.util.text.translation.I18n}，不会触碰客户端类。
+     * </p>
+     */
+    private static String itemDisplayName(World world, BlockPos pos, MetaTileEntity mte) {
+        if (mte != null) {
+            try {
+                return mte.getStackForm().getDisplayName();
+            } catch (Throwable ignored) {
+                // 回退到直接翻译 MTE 全名
+                return I18n.translateToLocal(mte.getMetaFullName());
+            }
+        }
+        IBlockState state = world.getBlockState(pos);
+        Block block = state.getBlock();
+        Item item = Item.getItemFromBlock(block);
+        if (item != null) {
+            try {
+                return new ItemStack(item, 1, block.damageDropped(state)).getDisplayName();
+            } catch (Throwable ignored) {
+                // 回退到方块翻译键
+            }
+        }
+        String key = block.getTranslationKey() + ".name";
+        String translated = I18n.translateToLocal(key);
+        return translated.equals(key) ? "" : translated;
+    }
+
+    /**
+     * 自定义名称是否含可见有效字符。
+     *
+     * <p>
+     * 空串、纯空白、纯控制字符，或仅由 {@code §} 颜色/格式码组成的名字都视为无效，
+     * 回退到物品名称。中间含空格的正常名字（如 {@code "My Machine"}）仍视为有效。
+     * </p>
+     */
+    private static boolean hasVisibleCharacters(String text) {
+        if (text == null || text.isEmpty()) {
+            return false;
+        }
+        boolean skipFormatCode = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (skipFormatCode) {
+                skipFormatCode = false;
+                continue;
+            }
+            if (c == '§') {
+                skipFormatCode = true;
+                continue;
+            }
+            if (Character.isWhitespace(c) || Character.isISOControl(c)) {
+                continue;
+            }
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -152,27 +264,29 @@ public class HoloInventoryTileRequestMixin {
      * </p>
      *
      * <p>
-     * 最初这里用 {@code getMethod("getPos")} 取值，运行时抛
-     * {@code NoSuchMethodException} 被 catch 吞掉 → 每次都提前 return，
-     * 注入器形同虚设，于是客户端拿到的还是 HoloInventory 的兜底名字
-     * （{@code te.getBlockType().getUnlocalizedName()}，而 GT 的机器方块
-     * 就是 {@code setTranslationKey("unnamed")}，翻译键正是 {@code tile.unnamed}）。
-     * </p>
-     *
-     * <p>
      * 字段名 {@code pos} 属于 HoloInventory 自己的类，不参与 Forge 的混淆映射（运行时仍是 {@code pos}），
      * 因此直接读字段即可。沿父类链查找，兼容将来挪到父类的重构。
      * </p>
      */
     private static BlockPos posOf(Object message) {
+        Object value = fieldOf(message, "pos");
+        return value instanceof BlockPos ? (BlockPos) value : null;
+    }
+
+    /** 读取 {@code RequestMessage#dim} 字段（原版用它定位世界）。 */
+    private static int dimOf(Object message) {
+        Object value = fieldOf(message, "dim");
+        return value instanceof Integer ? (Integer) value : -1;
+    }
+
+    private static Object fieldOf(Object message, String name) {
         try {
             Class<?> type = message.getClass();
             while (type != null) {
                 try {
-                    Field field = type.getDeclaredField("pos");
+                    Field field = type.getDeclaredField(name);
                     field.setAccessible(true);
-                    Object value = field.get(message);
-                    return value instanceof BlockPos ? (BlockPos) value : null;
+                    return field.get(message);
                 } catch (NoSuchFieldException notHere) {
                     type = type.getSuperclass();
                 }
@@ -181,6 +295,31 @@ public class HoloInventoryTileRequestMixin {
             SusyPlusPlus.LOGGER.warn("[SusyPlusPlus] HoloInventory machine-name patch skipped: {}", t.toString());
         }
         return null;
+    }
+
+    /** 目标类是否被 HoloInventory 拉黑（{@code Helper.banned}）。 */
+    private static boolean isBanned(TileEntity tileEntity) {
+        try {
+            Class<?> helper = Class.forName("net.dries007.holoInventory.Helper");
+            Field field = helper.getField("banned");
+            Object banned = field.get(null);
+            if (banned instanceof java.util.Collection) {
+                return ((java.util.Collection<?>) banned).contains(tileEntity.getClass().getCanonicalName());
+            }
+        } catch (Throwable ignored) {
+            // 反射失败时保守放行，走原逻辑
+        }
+        return false;
+    }
+
+    /** 目标方块实体是否实现了 {@code INamedItemHandler}（交给原逻辑使用其自定义名字）。 */
+    private static boolean isNamedItemHandler(TileEntity tileEntity) {
+        try {
+            Class<?> named = Class.forName(NAMED_HANDLER);
+            return named.isAssignableFrom(tileEntity.getClass());
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** 反射构造 {@code new PlainInventory(pos, name, handler)}。 */

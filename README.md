@@ -2,7 +2,7 @@
 
 面向 **SUSY** 整合包的实用附属模组，基于 Minecraft 1.12.2 Forge 开发。
 
-当前版本：**v1.1.4**（变更记录见 [`CHANGELOG.md`](CHANGELOG.md)）。
+当前版本：**v1.1.5**（变更记录见 [`CHANGELOG.md`](CHANGELOG.md)）。
 
 本工程派生自 [TemplateDevEnv](https://github.com/CleanroomMC/TemplateDevEnv) 模板（模板部分仍为 MIT 许可，见 [`LICENSE-TemplateDevEnv-MIT.txt`](LICENSE-TemplateDevEnv-MIT.txt)），本工程自身采用 **GNU Lesser General Public License v3.0（LGPL-3.0）** 许可，详见 [许可证](#许可证--license)。
 
@@ -40,6 +40,8 @@
 | **流体样品存储** | 32 个独立储罐、无物品槽、不耗电；MV / HV / EV 每格 32,000 / 64,000 / 128,000 L | `enableFluidSamplesStorage`（开） | [docs/fluid_samples_storage.md](docs/fluid_samples_storage.md) |
 | **第三方补丁** | XNet 中文语言文件 + XNet 硬编码文字本地化 + HoloInventory 显示 GT 机器名（**没装对应 mod 则完全不执行**） | `enableThirdPartyPatches`（开） | [docs/third_party_patches.md](docs/third_party_patches.md) |
 | **工业复兴存储修复** | 拆掉 IR Storage（3×3×2 多方块）堆叠的**最底层**时只掉落本层容量 4096，其余物品转移到新的链底单元（原本会把整叠物品全部倒出）；**没装 Industrial Renewal 时完全不执行** | `enableIndustrialRenewalStorageFix`（开） | [docs/industrialrenewal_storage_fix.md](docs/industrialrenewal_storage_fix.md) |
+| **工业复兴 Fluid Tank 补丁** | 解除 IR Fluid Tank 多方块储罐 **1000 mB/t** 输出限速；右键罐体打开与 GTCEu 多方块储罐同款界面（支持流体桶点击装/卸）；默认开，`vanillaGtCompat` 开时关；**没装 Industrial Renewal 时完全不执行** | `enableIndustrialRenewalFluidTankTweaks`（开） | [docs/industrialrenewal_fluid_tank.md](docs/industrialrenewal_fluid_tank.md) |
+| **机器能量不足提示** | 覆盖全部 GT 配方机器的 GTCEM 风格提示：区分电压不足、电力不足、供电中断、降载；多方块原生红/黄指示器、TOP 红字与潜行数值详情、打开 GUI 时一次性聊天提醒 | `enableLowPowerHints`（开） | [docs/low_power_hints.md](docs/low_power_hints.md) |
 | 橡胶管道修改 | 橡胶流体管道速率对齐钢 + 合金炉配方 | `enableRubberPipeTweaks`（**关**） | [docs/config.md](docs/config.md) |
 | 火种科技配方 | 干燥机 / 提取机 / 锻造锤配方 | `enablePyrotechRecipeTweaks`（开） | [docs/config.md](docs/config.md) |
 

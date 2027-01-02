@@ -410,3 +410,24 @@ susyplusplus.gui.taped_crate.state.off=已关闭
 susyplusplus.gui.taped_crate.hint=设置保存在这个打包板条箱自身。
 susyplusplus.tooltip.taped_crate.open=对空气右键可直接打开该板条箱
 susyplusplus.tooltip.taped_crate.config=潜行对空气右键可打开拾取设置
+
+# 工业复兴 Fluid Tank 补丁
+susyplusplus.gui.ir_fluid_tank.title=流体储罐
+
+# 机器能量不足提示（GTCEM 风格）
+susyplusplus.energy.low_power.prefix=配方失败原因：%s
+susyplusplus.energy.low_power.derated=电力受限，已降载运行
+susyplusplus.energy.low_power.derated_detail=已降载至 %1$s / %2$s 并行
+susyplusplus.energy.low_power.not_enough=电力不足，无法满足当前配方的运行需求
+susyplusplus.energy.low_power.not_enough_detail=当前供电 %1$s EU/t，配方需求 %2$s EU/t
+susyplusplus.energy.low_power.voltage_low=能源仓电压低于配方需求，无法满足当前配方的运行需求
+susyplusplus.energy.low_power.voltage_low_detail=能源仓电压 %1$s EU/t，低于配方需求 %2$s EU/t
+susyplusplus.energy.low_power.interrupted=供电中断，配方已暂停（进度保留）
+susyplusplus.energy.low_power.interrupted_detail=当前供电 %1$s EU/t，配方需求 %2$s EU/t
+susyplusplus.top.low_power.detail=详情：%s
+susyplusplus.top.low_power.failure=配方失败原因：
+susyplusplus.top.low_power.current=当前供电：
+susyplusplus.top.low_power.required=配方需求：
+susyplusplus.top.low_power.voltage=能源仓电压：
+susyplusplus.top.low_power.parallel=实际并行：
+susyplusplus.top.low_power.limit=并行上限：

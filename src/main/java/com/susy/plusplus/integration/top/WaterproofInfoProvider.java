@@ -4,14 +4,8 @@ import com.susy.plusplus.waterproof.IWaterproofMachine;
 import com.susy.plusplus.waterproof.WaterproofHelper;
 
 import gregtech.api.metatileentity.MetaTileEntity;
-import gregtech.api.metatileentity.SteamMetaTileEntity;
-import gregtech.api.metatileentity.multiblock.RecipeMapSteamMultiblockController;
-import gregtech.common.metatileentities.multi.MetaTileEntityLargeBoiler;
-import gregtech.common.metatileentities.multi.MetaTileEntityMultiblockTank;
-import gregtech.common.metatileentities.storage.MetaTileEntityCrate;
-import gregtech.common.metatileentities.storage.MetaTileEntityDrum;
-import gregtech.common.metatileentities.storage.MetaTileEntityQuantumChest;
-import gregtech.common.metatileentities.storage.MetaTileEntityQuantumTank;
+import gregtech.api.metatileentity.TieredMetaTileEntity;
+import gregtech.common.metatileentities.multi.multiblockpart.MetaTileEntityEnergyHatch;
 
 import mcjty.theoneprobe.api.IProbeHitData;
 import mcjty.theoneprobe.api.IProbeInfo;
@@ -24,27 +18,24 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.World;
 
 /**
- * 在 The One Probe 中显示机器的防水状态。
+ * 在 The One Probe 中显示「会参与遇水 / 地形爆炸判定」的机器的防水状态。
  *
  * <p>
  * 显示方式参考 GT 的 {@code MaintenanceInfoProvider}：使用
  * {@code IProbeInfo.STARTLOC/ENDLOC} 做客户端本地化，并用 {@link TextFormatting} 上色。
  * </p>
  *
- * <h3>显示规则（按优先级）</h3>
+ * <h3>显示规则</h3>
  * <ol>
- * <li><b>天生防水</b>（机器自己覆写了 {@code getIsWeatherOrTerrainResistant()} 返回 true，
- * 如碎岩机 / 泵 / 钓鱼机 / 方块破坏机）→ 显示绿色"防水"。<b>这类提示保留</b>。</li>
- * <li><b>被防水喷漆刷过</b> → 显示绿色"防水"。</li>
- * <li><b>与防水无关</b>的机器（见 {@link #isWaterproofingIrrelevant}）→
- * <b>完全不显示</b>任何防水提示。</li>
- * <li>其余（既不天生防水、也没刷漆、且确实会因水/地形爆炸）→ 显示红色"不防水"。</li>
+ * <li>只有真正调用 {@code MetaTileEntity#checkWeatherOrTerrainExplosion} 的机器
+ * （见 {@link #isExplosionRelevant}）才显示防水提示；其余机器一律不显示，
+ * 即使它们被防水喷漆刷过或天生覆写了 {@code getIsWeatherOrTerrainResistant()}。</li>
+ * <li>在上述机器中：天生防水或已刷漆 → 绿色"防水"；否则 → 红色"不防水"。</li>
  * </ol>
  *
  * <p>
- * 第 3 条是必须的：蒸汽机器、桶、板条箱、超级箱/超级缸这类机器本来就没有"防水"概念
- * （它们根本不会调用 GT 的 {@code checkWeatherOrTerrainExplosion}），
- * 给它们显示"不防水"只会造成误导。
+ * 蒸汽机器、大锅炉、桶 / 板条箱 / 超级箱 / 超级缸 / 大型储罐、普通多方块部件等
+ * 不会因水 / 降雨 / 岩浆爆炸，因此不需要防水 TOP 提示。
  * </p>
  */
 public class WaterproofInfoProvider implements IProbeInfoProvider {
@@ -61,29 +52,15 @@ public class WaterproofInfoProvider implements IProbeInfoProvider {
     public void addProbeInfo(ProbeMode mode, IProbeInfo probeInfo, EntityPlayer player, World world,
             IBlockState blockState, IProbeHitData data) {
         MetaTileEntity mte = WaterproofHelper.getMachine(world, data.getPos());
-        if (!(mte instanceof IWaterproofMachine)) {
+        if (!(mte instanceof IWaterproofMachine) || !isExplosionRelevant(mte)) {
             return;
         }
 
-        // 1) 天生防水：保留提示
-        if (mte.getIsWeatherOrTerrainResistant()) {
+        if (mte.getIsWeatherOrTerrainResistant() || ((IWaterproofMachine) mte).isWaterproof()) {
             show(probeInfo, TextFormatting.GREEN, KEY_WATERPROOF);
-            return;
+        } else {
+            show(probeInfo, TextFormatting.RED, KEY_NOT_WATERPROOF);
         }
-
-        // 2) 被喷漆刷过：显示防水
-        if (((IWaterproofMachine) mte).isWaterproof()) {
-            show(probeInfo, TextFormatting.GREEN, KEY_WATERPROOF);
-            return;
-        }
-
-        // 3) 与防水无关的机器：不显示任何防水提示
-        if (isWaterproofingIrrelevant(mte)) {
-            return;
-        }
-
-        // 4) 真正"不防水"
-        show(probeInfo, TextFormatting.RED, KEY_NOT_WATERPROOF);
     }
 
     private static void show(IProbeInfo probeInfo, TextFormatting color, String key) {
@@ -91,44 +68,15 @@ public class WaterproofInfoProvider implements IProbeInfoProvider {
     }
 
     /**
-     * 判断该机器是否属于"没有防水概念"的类别。
+     * 只保留真正参与 {@code checkWeatherOrTerrainExplosion} 的机器。
      *
      * <p>
-     * 这些机器不会参与 {@code checkWeatherOrTerrainExplosion}（即不会因为靠近水/岩浆
-     * 或被雨淋而爆炸），因此给它们显示"不防水"没有意义。
-     * </p>
-     *
-     * <p>
-     * 用基类做 {@code instanceof} 判断，这样 GT 以及其它附属（如 Susy-Core 的
-     * {@code SuSySimpleSteamMetaTileEntity}、塑料桶等）的子类也会被覆盖。
-     * 需要再加豁免类别时，在这里追加一行即可。
+     * GT 2.8.10 中调用该方法的类仅有 {@link TieredMetaTileEntity}
+     * 与 {@link MetaTileEntityEnergyHatch}；用基类做 {@code instanceof} 判断，
+     * 这样 GT 及其它附属的子类也会被正确覆盖。
      * </p>
      */
-    private static boolean isWaterproofingIrrelevant(MetaTileEntity mte) {
-        // --- 蒸汽机器：单方块蒸汽机 + 蒸汽多方块 + 大锅炉 ---
-        if (mte instanceof SteamMetaTileEntity) {
-            return true;
-        }
-        if (mte instanceof RecipeMapSteamMultiblockController) {
-            return true;
-        }
-        if (mte instanceof MetaTileEntityLargeBoiler) {
-            return true;
-        }
-
-        // --- 存储类：桶 / 板条箱 / 超级箱 / 超级缸 / 大型储罐 ---
-        if (mte instanceof MetaTileEntityDrum) {
-            return true;
-        }
-        if (mte instanceof MetaTileEntityCrate) {
-            return true;
-        }
-        if (mte instanceof MetaTileEntityQuantumChest) {
-            return true;
-        }
-        if (mte instanceof MetaTileEntityQuantumTank) {
-            return true;
-        }
-        return mte instanceof MetaTileEntityMultiblockTank;
+    private static boolean isExplosionRelevant(MetaTileEntity mte) {
+        return mte instanceof TieredMetaTileEntity || mte instanceof MetaTileEntityEnergyHatch;
     }
 }

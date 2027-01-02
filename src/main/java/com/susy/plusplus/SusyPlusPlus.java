@@ -78,6 +78,16 @@ public class SusyPlusPlus {
         // 注册 GT UI 工厂（两端）与 Forge 事件（服务端逻辑为主）。
         com.susy.plusplus.crate.TapedCrateEventHandler.init();
 
+        // 工业复兴 Fluid Tank 补丁（解除 1000 mB/t 输出限制 + GTCEu 风格储罐界面）：
+        // ⚠ 必须在调用方判断 IR 是否已加载：IRFluidTankEventHandler 直接引用了
+        // TEFluidTank，未装 IR 时加载该类会 NoClassDefFoundError（与 TOP 集成同理）。
+        // vanillaGtCompat 开启时本补丁关闭。
+        if (Loader.isModLoaded("industrialrenewal")
+                && com.susy.plusplus.config.SuConfig.enableIndustrialRenewalFluidTankTweaks
+                && !com.susy.plusplus.config.SuConfig.vanillaGtCompat) {
+            com.susy.plusplus.irtank.IRFluidTankEventHandler.init();
+        }
+
         // ModularUI 的工厂必须在两端都注册：服务端打开界面时只把"工厂名"发给客户端，
         // 客户端要靠这个名字在自己的 GuiManager 里找到同名工厂。
         SuGuiFactories.init();

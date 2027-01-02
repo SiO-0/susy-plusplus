@@ -27,6 +27,7 @@
 | `enableBatteryCase` | boolean | `true` | 电池盒物品，以及其组装机配方 |
 | `batteryCaseSlots` | int | `4` | 电池盒槽位数：2 / 4 / 8 / 16（填其它值会取最接近的一档） |
 | `batteryCaseNesting` | boolean | `false` | 允许把电池盒放进另一个电池盒（套娃）；盒中的电池盒会被当作一块电池参与充放电 |
+| `enableIndustrialRenewalFluidTankTweaks` | boolean | `true` | 解除工业复兴 Fluid Tank 的 1000 mB/t 输出限速并添加 GTCEu 风格储罐界面；`vanillaGtCompat` 开启时自动关闭；**没装 Industrial Renewal 时完全不生效**（见 [`industrialrenewal_fluid_tank.md`](industrialrenewal_fluid_tank.md)） |
 | `enableTapedCrateTools` | boolean | `true` | GT 胶带打包板条箱的手持工具：右键空气开箱 UI、潜行右键空气打开拾取设置（拾取到板条箱 / 拾取销毁开关，按箱保存，默认关）；详见 [taped_crate_tools.md](taped_crate_tools.md) |
 | `enableReinforcedPbf` | boolean | `true` | 强化土高炉多方块机器，以及其工作台配方（强化耐火砖方块始终可用） |
 | `reinforcedPbfParallel` | int (1~64) | `4` | 强化土高炉的并行数 |
@@ -41,6 +42,7 @@
 | `enableFluidSamplesStorage` | boolean | `true` | 流体样品存储 MV / HV / EV（32 格 × 32,000 / 64,000 / 128,000 L、不耗电；见 [`fluid_samples_storage.md`](fluid_samples_storage.md)） |
 | `enableThirdPartyPatches` | boolean | `true` | 第三方补丁总开关：XNet 硬编码文字本地化 + HoloInventory 显示 GT 机器名（见 [`third_party_patches.md`](third_party_patches.md)；**没装对应 mod 时完全不生效**） |
 | `enableIndustrialRenewalStorageFix` | boolean | `true` | 修复工业复兴 Storage 多方块：拆掉堆叠的最底层时只掉落本层容量（4096），其余转移到新的链底单元；**没装 Industrial Renewal 时完全不生效**（见 [`industrialrenewal_storage_fix.md`](industrialrenewal_storage_fix.md)） |
+| `enableLowPowerHints` | boolean | `true` | 所有 GT 配方机器的 GTCEM 风格「能量不足」提示（L1 降载 / L2 电力不足或电压过低 / L3 供电中断；GUI 指示器、TOP、开 GUI 时一次性聊天提醒；见 [`low_power_hints.md`](low_power_hints.md)） |
 | `enableRubberPipeTweaks` | boolean | `false` | 橡胶管道修改（见 §3） |
 | `enablePyrotechRecipeTweaks` | boolean | `true` | 火种科技(Pyrotech) 相关配方（见 §4） |
 
@@ -57,6 +59,7 @@
 | 流体样品存储（MV/HV/EV） | 注册（受 `enableFluidSamplesStorage` 控制） | **不注册**（沿用 Susy-Core 的 `fluid_samples_storage` 外观 / 配方，纯 GT 环境不保证可用） |
 | 橡胶管道修改 | 受 `enableRubberPipeTweaks` 控制 | **强制跳过**（橡胶管道 / 橡胶锭是整合包用 GroovyScript 补的，原版 GT 没有） |
 | 火种科技(Pyrotech) 配方 | 受 `enablePyrotechRecipeTweaks` 控制 | **强制跳过** |
+| 工业复兴 Fluid Tank 补丁 | 受 `enableIndustrialRenewalFluidTankTweaks` 控制 | **强制跳过**（保持 IR 原版 1000 mB/t 输出限速且不弹界面） |
 
 > 该开关**不会**影响 `enableWaterproofSprayCan` 等单项开关：防水喷漆物品本身照常注册，
 > 只是换了配方来源（见 [`waterproof_spray_can.md`](waterproof_spray_can.md)）。
