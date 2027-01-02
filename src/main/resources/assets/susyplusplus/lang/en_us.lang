@@ -318,3 +318,24 @@ susyplusplus.top.low_power.required=Recipe requires:
 susyplusplus.top.low_power.voltage=Hatch voltage: 
 susyplusplus.top.low_power.parallel=Active parallel: 
 susyplusplus.top.low_power.limit=Parallel limit: 
+
+# Enhanced Crafting Station
+susyplusplus.machine.enhanced_crafting_station.name=Enhanced Crafting Station
+susyplusplus.machine.enhanced_crafting_station.tooltip.line1=Adjacent-container item list + 3x3 crafting area + 18 tool slots + 18 recipe memory slots
+susyplusplus.machine.enhanced_crafting_station.tooltip.line2=Put an ingot in the material slot to generate same-material part buttons from JEI crafting-table (lossy) recipes, wires and pipes included
+susyplusplus.machine.enhanced_crafting_station.tooltip.line3=Buttons fold ingot cost through the crafting recipe chain and consume the minimal whole ingots (part count first when ingot:part < 1)
+susyplusplus.gui.station.containers=Adjacent Containers
+susyplusplus.gui.station.history=Recipe History
+susyplusplus.gui.station.material=Material
+susyplusplus.gui.station.material.tooltip=Insert an ingot; craftable parts are generated below from JEI recipes
+susyplusplus.gui.station.manual=Manual Craft
+susyplusplus.gui.station.tools=Tools
+susyplusplus.gui.station.clear=Clear crafting grid
+susyplusplus.gui.station.manual.place_ingot=Insert an ingot in the material slot
+susyplusplus.gui.station.manual.unknown=No part recipes found for this material
+susyplusplus.gui.station.manual.tooltip.consume=Consumes %s x %s
+susyplusplus.gui.station.manual.tooltip.yield=Yields %s x %s
+susyplusplus.gui.station.manual.tooltip.part_first=Ingot:part < 1 for this recipe - part count takes priority
+susyplusplus.gui.station.manual.tooltip.workbench=Computed from crafting-table (lossy) recipes through the recipe chain
+susyplusplus.gui.station.manual.tooltip.not_enough=Not enough material: need %s ingots, available %s
+susyplusplus.gui.station.manual.tooltip.available=Available ingots: %s

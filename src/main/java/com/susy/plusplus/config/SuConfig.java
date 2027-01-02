@@ -302,4 +302,14 @@ public class SuConfig {
                         "Default: true"
         })
         public static boolean enableLowPowerHints = true;
+
+        @Config.Comment({
+                        "Enhanced Crafting Station: a workbench-style machine with 18 tool slots, 18 recipe memory",
+                        "slots, an adjacent-container item list (AE crafting-terminal style), a material slot and",
+                        "JEI-driven manual crafting buttons (ingot -> same-material parts, minimal integer ingots).",
+                        "增强版合成站：18 个工具槽、18 条合成记录、相邻容器物品列表（AE 合成终端风格）、材料槽，",
+                        "以及按 JEI 配方动态生成的手动制作按钮（锭 → 同材料部件，按最少整数锭计算）。",
+                        "Default: true"
+        })
+        public static boolean enableEnhancedCraftingStation = true;
 }

@@ -34,6 +34,7 @@
 | **红石控制阀** | 三种单方块通断阀：流体阀 / 物流阀 / IR 流体阀（无限速主动抽取）；**无红石=开、通电=关**；扳手设输入面、Shift+扳手设输出面；关闭时管道仍保持连接 | `enableRedstoneValves`（开） | [docs/redstone_valves.md](docs/redstone_valves.md) |
 | **配置器** | Shift+V 选模式：改机器输出面 / 复制机器配置 / 机器工具箱 / 流体容量限制 / **重命名机器**（带输入框的 UI，名称显示在机器上方） | `enableConfigurator`（开） | [docs/configurator.md](docs/configurator.md) |
 | **手推车** | Shift+右键搬起机器（零掉落、封面/缓存/朝向全保留），右键放下；多方块不可搬 | `enableTrolley`（开） | [docs/trolley.md](docs/trolley.md) |
+| **增强版合成站** | 参考 AE 合成终端的工作台：相邻容器物品列表 + 3×3 合成区 + **18 工具槽** + **18 条合成记录** + 材料槽 + 按 JEI 配方动态生成的手动制作按钮（锭 → 同材料部件，最少整数锭、比例<1 时部件数量优先）；LV 组装机配方 | `enableEnhancedCraftingStation`（开） | [docs/enhanced_crafting_station.md](docs/enhanced_crafting_station.md) |
 | **存储检测器** | MV 单方块机器：扫描周围容器（含非玩家放置）并聚合成一个库存，漏斗可直接抽取 | `enableStorageScanner`（开） | [docs/storage_scanner.md](docs/storage_scanner.md) |
 | **多方块板条箱** | 单物品类型的大容量物品存储（钢制 4M / 洁净不锈钢 64M / 加强钛 128M 物品） | `enableMultiblockStorage`（开） | [docs/multiblock_crate_and_tank_upgrades.md](docs/multiblock_crate_and_tank_upgrades.md) |
 | **物品阀门** | 板条箱的取放口（双向，暴露 IItemHandler，朝下自动输出） | `enableMultiblockStorage`（开） | [docs/multiblock_crate_and_tank_upgrades.md](docs/multiblock_crate_and_tank_upgrades.md) |

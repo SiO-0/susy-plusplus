@@ -57,6 +57,9 @@ public final class SuClientEvents {
         // 否则它不会被登记进 Textures.iconRegisters，渲染该 MTE 的物品时会 NPE（"材质崩溃"）。
         com.susy.plusplus.multiblock.storage.SuStorageTextures.init();
 
+        // 增强版合成站的自定义 16×16 六面贴图（必须在贴图 stitch 之前登记）
+        SuStationTextures.init();
+
         // 配置器快捷键（Shift+V）+ 它的按键事件监听。
         ConfiguratorKeys.init();
         MinecraftForge.EVENT_BUS.register(ConfiguratorKeys.class);

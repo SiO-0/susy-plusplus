@@ -431,3 +431,24 @@ susyplusplus.top.low_power.required=配方需求：
 susyplusplus.top.low_power.voltage=能源仓电压：
 susyplusplus.top.low_power.parallel=实际并行：
 susyplusplus.top.low_power.limit=并行上限：
+
+# 增强版合成站
+susyplusplus.machine.enhanced_crafting_station.name=增强版合成站
+susyplusplus.machine.enhanced_crafting_station.tooltip.line1=相邻容器物品列表 + 3×3 合成区 + 18 工具槽 + 18 条合成记录
+susyplusplus.machine.enhanced_crafting_station.tooltip.line2=材料槽放入锭后，按 JEI 工作台手工配方（有损）生成同材料部件按钮（含导线、管道）
+susyplusplus.machine.enhanced_crafting_station.tooltip.line3=按钮按工作台配方逐级折算锭数，消耗最少整数个锭（锭:部件 < 1 时以部件数量优先）
+susyplusplus.gui.station.containers=相邻容器
+susyplusplus.gui.station.history=合成记录
+susyplusplus.gui.station.material=材料
+susyplusplus.gui.station.material.tooltip=放入一个锭材料，下方按 JEI 配方生成可制作部件
+susyplusplus.gui.station.manual=手动制作
+susyplusplus.gui.station.tools=工具
+susyplusplus.gui.station.clear=清空合成格
+susyplusplus.gui.station.manual.place_ingot=在材料槽放入锭
+susyplusplus.gui.station.manual.unknown=未找到该材料的部件配方
+susyplusplus.gui.station.manual.tooltip.consume=消耗 %s 个%s
+susyplusplus.gui.station.manual.tooltip.yield=产出 %s 个%s
+susyplusplus.gui.station.manual.tooltip.part_first=该配方 锭:部件 < 1，以部件数量为优先
+susyplusplus.gui.station.manual.tooltip.workbench=按工作台手工配方（有损）逐级折算
+susyplusplus.gui.station.manual.tooltip.not_enough=材料不足：需要 %s 个锭，当前可用 %s 个
+susyplusplus.gui.station.manual.tooltip.available=当前可用锭：%s

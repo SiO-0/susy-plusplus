@@ -42,6 +42,7 @@
 | `enableFluidSamplesStorage` | boolean | `true` | 流体样品存储 MV / HV / EV（32 格 × 32,000 / 64,000 / 128,000 L、不耗电；见 [`fluid_samples_storage.md`](fluid_samples_storage.md)） |
 | `enableThirdPartyPatches` | boolean | `true` | 第三方补丁总开关：XNet 硬编码文字本地化 + HoloInventory 显示 GT 机器名（见 [`third_party_patches.md`](third_party_patches.md)；**没装对应 mod 时完全不生效**） |
 | `enableIndustrialRenewalStorageFix` | boolean | `true` | 修复工业复兴 Storage 多方块：拆掉堆叠的最底层时只掉落本层容量（4096），其余转移到新的链底单元；**没装 Industrial Renewal 时完全不生效**（见 [`industrialrenewal_storage_fix.md`](industrialrenewal_storage_fix.md)） |
+| `enableEnhancedCraftingStation` | boolean | `true` | **增强版合成站**（相邻容器列表 + 合成区 + 18 工具槽 + 18 条合成记录 + JEI 动态手动制作按钮；见 [`enhanced_crafting_station.md`](enhanced_crafting_station.md)） |
 | `enableLowPowerHints` | boolean | `true` | 所有 GT 配方机器的 GTCEM 风格「能量不足」提示（L1 降载 / L2 电力不足或电压过低 / L3 供电中断；GUI 指示器、TOP、开 GUI 时一次性聊天提醒；见 [`low_power_hints.md`](low_power_hints.md)） |
 | `enableRubberPipeTweaks` | boolean | `false` | 橡胶管道修改（见 §3） |
 | `enablePyrotechRecipeTweaks` | boolean | `true` | 火种科技(Pyrotech) 相关配方（见 §4） |

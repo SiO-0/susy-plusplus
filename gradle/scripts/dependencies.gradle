@@ -96,6 +96,10 @@ dependencies {
     //    注意：整合包里的文件名是 `IndustrialRenewal_1.12.2-0.21.8.jar`（下划线），
     //    所以通配符不能写成 `IndustrialRenewal-*.jar`。
     compileOnly fileTree(dir: 'run/mods', include: ['IndustrialRenewal*.jar'])
+    // 8) JEI（HadEnoughItems / JEI 1.12.2）—— 仅编译期，用于「增强版合成站」按 JEI 配方
+    //    动态生成手动制作按钮。只在客户端使用（JEI 是客户端模组），不会打进本模组 jar，
+    //    也不会在专用服务器上加载相关类。
+    compileOnly fileTree(dir: 'run/mods', include: ['HadEnoughItems_*.jar', 'jei_*.jar'])
     // ============================================================================
 
     // Example - Dependency descriptor:

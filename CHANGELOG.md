@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.1.6] - 2027-01-02
+
+### Added
+- **Enhanced Crafting Station** (`enableEnhancedCraftingStation`, default `true`; docs: [docs/enhanced_crafting_station.md](docs/enhanced_crafting_station.md)) — a workbench-style machine modelled on GTCEu's Workbench and AE2's crafting terminal, registered as `susyplusplus:enhanced_crafting_station` (MTE id 32104):
+  - **Adjacent-container item list** (8×4, scrollable, AE crafting-terminal style) that reads and lets you take/insert items from all six neighbouring containers;
+  - **3×3 crafting area** with output slot and clear button;
+  - **18 tool slots** (up from 9) and **18 recipe memory slots** (up from 9);
+  - **Material slot** that drives **JEI-based manual craft buttons** (up to 27, 9×3 grid): the client queries JEI recipes for the inserted ingot and lists every same-material part it can make. Buttons overlay the part's item icon and show consume/yield in the tooltip. The ratio is normalised by gcd to minimal whole ingots — 3 ingots → 2 parts stays 3:2 (no fractional ingots), and when ingot:part < 1 (e.g. 1 ingot → 2 parts) part count takes priority so the full recipe yield is kept. Clicking sends the recipe to the server, which re-validates it, extracts the minimal ingot count from the accessible inventory (material slot / internal inventory / tool slots / neighbouring containers), puts the parts into the 18-slot internal inventory and drops any overflow next to the machine. Insufficient material greys the button with a red tooltip, unknown recipes show a hint;
+  - **18-slot internal inventory**, NBT persistence, drop-on-break, LV assembler recipe.
+- Compile-only JEI dependency (`compileOnly fileTree` over `HadEnoughItems_*.jar` / `jei_*.jar`) — JEI classes are never shaded into the mod jar; the JEI code paths are client-only and the server never loads them.
+
+### Fixed
+- **Enhanced Crafting Station: 3×3 crafting grid rendered outside the UI frame.** `CraftingStationInputWidgetGroup` bakes its constructor `(x, y)` into each child `PhantomSlotWidget`'s `selfPosition`, while `AbstractWidgetGroup` also sets the child's `parentPosition` to the group's own position — passing `(176, 16)` therefore double-applied the offset. The group is now constructed at `(0, 0)` and moved with `setSelfPosition(new Position(RX, cy))`.
+- **Enhanced Crafting Station: manual craft could not see ingots in the material slot or adjacent containers.** `getAvailableIngotCount` / `performManualCraft` no longer rely on GT's `ItemSources` aggregate cache; they scan the real inventory chain (material slot → internal inventory → tool slots → all six neighbouring `IItemHandler`s) for both counting and extraction.
+
+### Changed
+- **Manual craft buttons now follow crafting-table (lossy) recipes computed through the full recipe chain.** The client resolver scans only JEI's `minecraft.crafting` category (machine recipes such as extruder/bender/wiremill no longer feed the buttons), does a focus-driven breadth-first expansion from the ingot through intermediate parts, and propagates a rational ingot cost per part (`cost[out] = min Σ(count_i × cost_i) / outputCount`). Example: plates cost **2 ingots** (2 ingots → 1 plate on the table), wires are `plate → wire` folded to 2 ingots each, small pipes `plate → 2 pipes`, small gears `plate + 2 sticks → 1` (4 ingots). Ratios are reduced to the smallest whole-ingot pair, keeping part-count priority when ingot:part < 1.
+- **Added wire, cable and fluid/item/restrictive pipe prefixes** to the part whitelist and resolver order, so manual crafting supports wires and pipes in addition to plates, rods, bolts, screws, rings, gears, rotors, etc.
+- **New 16×16 six-face texture** for the Enhanced Crafting Station (wood + cyan AE-style 3×3 grid, iron/copper trim, front screen and tool board), registered via `SuStationTextures` (`SimpleOrientedCubeRenderer("susyplusplus:station/crafting_station")`) and stitched at client preInit.
+
+### Fixed
+- **Enhanced Crafting Station: manual craft buttons never refreshed / could not see ingots in the material slot or adjacent containers.** GTCEu 2.8.10's `ModularUIGui` never calls `Widget#updateScreen()`, so the client recipe refresh never ran, and MUI1 slot contents are not written back to the client TileEntity's `materialSlot`. The server now syncs both the material-stack identity and the accessible ingot count via `writeUpdateInfo`, driven by a periodic client action request (every 10 frames) and by successful craft actions, and the button grid refreshes in `drawInBackground()`. Inventory scanning also falls back to `IItemHandler` / `IInventory` (`InvWrapper`) for adjacent containers without an `ITEM_HANDLER_CAPABILITY` provider.
+- **Added GT frame (`frameGt`) manual crafting support** (8 sticks + wrench → 2 frames on the crafting table = 4 ingots → 1 frame), included in the part whitelist and BFS resolver.
+
 ## [1.1.5] - 2027-01-02
 
 ### Added

@@ -13,6 +13,7 @@ import com.susy.plusplus.multiblock.storage.MetaTileEntityMultiblockCrate;
 import com.susy.plusplus.multiblock.storage.SuStorageAbilities;
 import com.susy.plusplus.multiblock.storage.SuStorageTier;
 import com.susy.plusplus.multiblock.wireless.MetaTileEntityWirelessEnergyTower;
+import com.susy.plusplus.station.MetaTileEntityEnhancedCraftingStation;
 
 import gregtech.api.metatileentity.multiblock.MultiblockAbility;
 import gregtech.api.recipes.RecipeMap;
@@ -78,6 +79,9 @@ public final class SuMetaTileEntities {
      */
     private static final int ID_ELECTRIC_GRINDER = 32103;
 
+    /** 增强版合成站（{@code susyplusplus:enhanced_crafting_station}）。 */
+    private static final int ID_ENHANCED_CRAFTING_STATION = 32104;
+
     // ------------------------------------------------------------------
     // 多方块存储升级（32110 ~ 32119）
     // ------------------------------------------------------------------
@@ -129,6 +133,9 @@ public final class SuMetaTileEntities {
     /** 电动碾磨机多方块控制器（注册名 {@code susyplusplus:electric_grinder}）。 */
     public static MetaTileEntityElectricGrinder ELECTRIC_GRINDER;
 
+    /** 增强版合成站（注册名 {@code susyplusplus:enhanced_crafting_station}）。 */
+    public static MetaTileEntityEnhancedCraftingStation ENHANCED_CRAFTING_STATION;
+
     // ------------------------------------------------------------------
     // 多方块存储 / 板条箱
     // ------------------------------------------------------------------
@@ -178,6 +185,7 @@ public final class SuMetaTileEntities {
         registerWirelessEnergyTower();
         registerStorageScanner();
         registerElectricGrinder();
+        registerEnhancedCraftingStation();
         registerStorageUpgrades();
         registerFluidSamplesStorage();
         registerRedstoneValves();
@@ -233,6 +241,23 @@ public final class SuMetaTileEntities {
      * 也自动跟随，JEI 里显示的同样是研磨机的配方分类。
      * </p>
      */
+    /** 增强版合成站：受 {@code enableEnhancedCraftingStation} 控制。 */
+    private static void registerEnhancedCraftingStation() {
+        if (ENHANCED_CRAFTING_STATION != null) {
+            return;
+        }
+        if (!SuConfig.enableEnhancedCraftingStation) {
+            SusyPlusPlus.LOGGER.info("[SusyPlusPlus] Enhanced Crafting Station is DISABLED in config.");
+            return;
+        }
+        ENHANCED_CRAFTING_STATION = MetaTileEntities.registerMetaTileEntity(ID_ENHANCED_CRAFTING_STATION,
+                new MetaTileEntityEnhancedCraftingStation(
+                        new ResourceLocation(Tags.MOD_ID, "enhanced_crafting_station")));
+        SusyPlusPlus.LOGGER.info(
+                "[SusyPlusPlus] Registered MetaTileEntity susyplusplus:enhanced_crafting_station (id={})",
+                ID_ENHANCED_CRAFTING_STATION);
+    }
+
     private static void registerElectricGrinder() {
         if (ELECTRIC_GRINDER != null) {
             return;

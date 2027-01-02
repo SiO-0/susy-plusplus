@@ -116,6 +116,11 @@ public final class SuRecipes {
             registerElectricGrinderRecipe();
         }
 
+        // 增强版合成站：组装机配方（机器未注册时跳过）
+        if (SuConfig.enableEnhancedCraftingStation) {
+            registerEnhancedCraftingStationRecipe();
+        }
+
         // 橡胶流体管道相关配方（适配原版 GT 时跳过）
         if (SuConfig.enableRubberPipeTweaks && !SuConfig.vanillaGtCompat) {
             registerRubberPipeRecipes();
@@ -726,6 +731,28 @@ public final class SuRecipes {
      * <li>电路 13（{@code circuitMeta(13)}，不消耗）——与橡胶/管道类配方错开</li>
      * </ul>
      */
+    /**
+     * 增强版合成站的组装机配方（LV）：LV 机器外壳 + 2× LV 电机 + 2× LV 传送带
+     * + 钢板×6 / 钢螺丝×8 / 钢齿轮×2 + 电路 14，300 tick / 32 EU/t。
+     */
+    private static void registerEnhancedCraftingStationRecipe() {
+        if (SuMetaTileEntities.ENHANCED_CRAFTING_STATION == null) {
+            return;
+        }
+        RecipeMaps.ASSEMBLER_RECIPES.recipeBuilder()
+                .circuitMeta(14)
+                .inputs(MetaTileEntities.HULL[GTValues.LV].getStackForm())
+                .inputs(MetaItems.ELECTRIC_MOTOR_LV.getStackForm(2))
+                .inputs(MetaItems.CONVEYOR_MODULE_LV.getStackForm(2))
+                .input(OrePrefix.plate, Materials.Steel, 6)
+                .input(OrePrefix.screw, Materials.Steel, 8)
+                .input(OrePrefix.gear, Materials.Steel, 2)
+                .outputs(SuMetaTileEntities.ENHANCED_CRAFTING_STATION.getStackForm())
+                .duration(300)
+                .EUt(GTValues.VA[GTValues.LV])
+                .buildAndRegister();
+    }
+
     private static void registerElectricGrinderRecipe() {
         if (SuMetaTileEntities.ELECTRIC_GRINDER == null) {
             return;
